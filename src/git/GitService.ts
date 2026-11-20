@@ -1,5 +1,14 @@
 import { spawn } from "node:child_process";
-import type { Mutation, Page, Snapshot } from "../shared/messages.js";
+import { createHash } from "node:crypto";
+import { lstat, open, realpath } from "node:fs/promises";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import type {
+  CommitDetails,
+  ConflictContents,
+  Mutation,
+  Page,
+  Snapshot,
+} from "../shared/messages.js";
 import { parseBranches, parseLog, parseStatus } from "./parsers.js";
 
 class GitError extends Error {
@@ -63,7 +72,7 @@ export class GitService {
       });
       child.once("close", (code) => {
         if (failure) reject(failure);
-        else if (code !== 0) reject(new GitError(stderr, code));
+        else if (code !== 0) reject(new GitError(stderr || output, code));
         else resolve(output);
       });
     });
@@ -148,6 +157,127 @@ export class GitService {
     return this.queued(repo, signal, () =>
       this.page(repo, offset, size, signal),
     );
+  }
+
+  details(
+    repo: string,
+    sha: string,
+    signal: AbortSignal,
+  ): Promise<CommitDetails> {
+    return this.queued(repo, signal, async () => {
+      if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(sha))
+        throw new Error("Invalid commit ID.");
+      const metadata = await this.run(
+        repo,
+        [
+          "show",
+          "-s",
+          "--no-show-signature",
+          "--format=%an <%ae>%x00%cn <%ce>%x00%aI%x00%cI%x00%P%x00%B",
+          sha,
+          "--",
+        ],
+        signal,
+      );
+      const [author, committer, date, commitDate, parents, message] =
+        metadata.split("\0");
+      if (message === undefined)
+        throw new Error("Unexpected Git commit format.");
+      const diff = await this.run(
+        repo,
+        [
+          "show",
+          "--first-parent",
+          "-m",
+          "--format=",
+          "--stat",
+          "--patch",
+          "--no-color",
+          "--no-ext-diff",
+          "--no-textconv",
+          sha,
+          "--",
+        ],
+        signal,
+      );
+      return {
+        author,
+        committer,
+        date,
+        commitDate,
+        parents: parents ? parents.split(" ") : [],
+        message: message.replace(/\n$/, ""),
+        diff,
+      };
+    });
+  }
+
+  private async conflictFile(
+    repo: string,
+    path: string,
+    signal: AbortSignal,
+  ): Promise<{ fullPath: string; content: string; revision: string }> {
+    const status = parseStatus(
+      await this.run(
+        repo,
+        ["status", "--porcelain=v2", "-z", "--untracked-files=all"],
+        signal,
+      ),
+    );
+    if (
+      !status.files.some(
+        (file) => file.kind === "conflict" && file.path === path,
+      )
+    )
+      throw new Error("This file is no longer conflicted.");
+    const root = await realpath(repo);
+    const fullPath = resolve(root, path);
+    const rel = relative(root, fullPath);
+    if (!rel || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel))
+      throw new Error("Invalid conflict file path.");
+    const parent = await realpath(dirname(fullPath));
+    const parentRel = relative(root, parent);
+    if (
+      parentRel === ".." ||
+      parentRel.startsWith(`..${sep}`) ||
+      isAbsolute(parentRel)
+    )
+      throw new Error("The conflict file is outside the repository.");
+    if (!(await lstat(fullPath)).isFile())
+      throw new Error("Only regular text files can be resolved in the editor.");
+    const handle = await open(fullPath, "r");
+    try {
+      const bytes = await handle.readFile();
+      if (bytes.includes(0))
+        throw new Error("Binary conflicts cannot be edited here.");
+      let content: string;
+      try {
+        content = new TextDecoder("utf-8", {
+          fatal: true,
+          ignoreBOM: true,
+        }).decode(bytes);
+      } catch {
+        throw new Error("Only UTF-8 text conflicts can be edited here.");
+      }
+      return {
+        fullPath,
+        content,
+        revision: createHash("sha256").update(bytes).digest("hex"),
+      };
+    } finally {
+      await handle.close();
+    }
+  }
+
+  conflict(
+    repo: string,
+    path: string,
+    signal: AbortSignal,
+  ): Promise<ConflictContents> {
+    return this.queued(repo, signal, async () => {
+      const { content, revision } = await this.conflictFile(repo, path, signal);
+      return { path, content, revision };
+    });
   }
 
   snapshot(repo: string, size: number, signal: AbortSignal): Promise<Snapshot> {
@@ -264,9 +394,138 @@ export class GitService {
           );
           break;
         }
+        case "checkout":
+        case "deleteBranch": {
+          await this.localBranch(repo, mutation.name, signal);
+          await this.run(
+            repo,
+            mutation.action === "checkout"
+              ? ["switch", "--", mutation.name]
+              : ["branch", "-d", "--", mutation.name],
+            signal,
+          );
+          break;
+        }
+        case "push": {
+          const branch = (
+            await this.run(
+              repo,
+              ["symbolic-ref", "--quiet", "--short", "HEAD"],
+              signal,
+            )
+          ).trim();
+          await this.run(
+            repo,
+            [
+              "rev-parse",
+              "--abbrev-ref",
+              "--symbolic-full-name",
+              "@{upstream}",
+            ],
+            signal,
+          );
+          const remote = (
+            await this.run(
+              repo,
+              ["config", "--get", `branch.${branch}.remote`],
+              signal,
+            )
+          ).trim();
+          const ref = (
+            await this.run(
+              repo,
+              ["config", "--get", `branch.${branch}.merge`],
+              signal,
+            )
+          ).trim();
+          if (!remote || !ref.startsWith("refs/heads/"))
+            throw new Error("The current branch has no valid upstream.");
+          await this.run(repo, ["push", "--", remote, `HEAD:${ref}`], signal);
+          break;
+        }
+        case "pull":
+          await this.run(repo, ["pull", "--no-edit"], signal);
+          break;
+        case "merge": {
+          if (mutation.source === mutation.target)
+            throw new Error("Choose two different branches.");
+          await this.localBranch(repo, mutation.source, signal);
+          await this.localBranch(repo, mutation.target, signal);
+          const status = await this.run(
+            repo,
+            ["status", "--porcelain=v2", "-z", "--untracked-files=all"],
+            signal,
+          );
+          if (status)
+            throw new Error(
+              "Commit or stash all working-tree changes before switching branches and merging.",
+            );
+          await this.run(repo, ["switch", "--", mutation.target], signal);
+          await this.run(
+            repo,
+            ["merge", "--no-edit", "--", `refs/heads/${mutation.source}`],
+            signal,
+          );
+          break;
+        }
+        case "resolve": {
+          const file = await this.conflictFile(repo, mutation.path, signal);
+          if (file.revision !== mutation.revision)
+            throw new Error(
+              "The conflict file changed since it was opened. Reload it before resolving.",
+            );
+          const handle = await open(file.fullPath, "r+");
+          try {
+            const current = await handle.readFile();
+            if (
+              createHash("sha256").update(current).digest("hex") !==
+              mutation.revision
+            )
+              throw new Error(
+                "The conflict file changed since it was opened. Reload it before resolving.",
+              );
+            const bytes = Buffer.from(mutation.content, "utf8");
+            let written = 0;
+            while (written < bytes.length) {
+              const result = await handle.write(
+                bytes,
+                written,
+                bytes.length - written,
+                written,
+              );
+              if (!result.bytesWritten)
+                throw new Error("Could not write the resolved file.");
+              written += result.bytesWritten;
+            }
+            await handle.truncate(bytes.length);
+          } finally {
+            await handle.close();
+          }
+          await this.run(
+            repo,
+            ["--literal-pathspecs", "add", "--", mutation.path],
+            signal,
+          );
+          break;
+        }
       }
       return true;
     });
+  }
+
+  private async localBranch(
+    repo: string,
+    name: string,
+    signal: AbortSignal,
+  ): Promise<void> {
+    if (!name || name.startsWith("-") || name === "HEAD")
+      throw new Error("Invalid local branch name.");
+    await this.run(repo, ["check-ref-format", `refs/heads/${name}`], signal);
+    await this.run(
+      repo,
+      ["show-ref", "--verify", "--quiet", `refs/heads/${name}`],
+      signal,
+    );
   }
 
   watchPaths(repo: string, signal: AbortSignal): Promise<string[]> {

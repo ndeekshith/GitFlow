@@ -47,16 +47,39 @@ export interface Snapshot extends Page {
   branches: Branch[];
 }
 
+export interface CommitDetails {
+  author: string;
+  committer: string;
+  date: string;
+  commitDate: string;
+  parents: string[];
+  message: string;
+  diff: string;
+}
+
+export interface ConflictContents {
+  path: string;
+  content: string;
+  revision: string;
+}
+
 export type Mutation =
   | { action: "stage" | "unstage"; path: string }
   | { action: "commit"; message: string; amend: boolean }
-  | { action: "branch"; name: string; sha: string };
+  | { action: "branch"; name: string; sha: string }
+  | { action: "checkout" | "deleteBranch"; name: string }
+  | { action: "push" | "pull" }
+  | { action: "merge"; source: string; target: string }
+  | { action: "resolve"; path: string; content: string; revision: string };
 
 export interface Operations {
   repos: { input: null; output: Repo[] };
   snapshot: { input: { repo: string }; output: Snapshot };
   history: { input: { repo: string; offset: number }; output: Page };
   mutate: { input: { repo: string; mutation: Mutation }; output: boolean };
+  details: { input: { repo: string; sha: string }; output: CommitDetails };
+  conflict: { input: { repo: string; path: string }; output: ConflictContents };
+  terminal: { input: { repo: string }; output: boolean };
 }
 
 export type Request<K extends keyof Operations = keyof Operations> = {
@@ -91,7 +114,21 @@ export function isRequest(value: unknown): value is Request {
     return false;
   if (value.type === "mutate")
     return "mutation" in input && isMutation(input.mutation);
+  if (value.type === "details")
+    return (
+      "sha" in input &&
+      typeof input.sha === "string" &&
+      /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(input.sha)
+    );
+  if (value.type === "conflict")
+    return (
+      "path" in input &&
+      typeof input.path === "string" &&
+      input.path.length > 0 &&
+      !input.path.includes("\0")
+    );
   return (
+    value.type === "terminal" ||
     value.type === "snapshot" ||
     (value.type === "history" &&
       "offset" in input &&
@@ -123,6 +160,30 @@ function isMutation(value: unknown): value is Mutation {
         "sha" in value &&
         typeof value.sha === "string" &&
         /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value.sha)
+      );
+    case "checkout":
+    case "deleteBranch":
+      return "name" in value && text(value.name);
+    case "push":
+    case "pull":
+      return true;
+    case "merge":
+      return (
+        "source" in value &&
+        text(value.source) &&
+        "target" in value &&
+        text(value.target)
+      );
+    case "resolve":
+      return (
+        "path" in value &&
+        text(value.path) &&
+        "content" in value &&
+        typeof value.content === "string" &&
+        !value.content.includes("\0") &&
+        "revision" in value &&
+        typeof value.revision === "string" &&
+        /^[a-f0-9]{64}$/.test(value.revision)
       );
     default:
       return false;

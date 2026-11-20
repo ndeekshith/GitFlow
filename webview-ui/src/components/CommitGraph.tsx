@@ -2,8 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Snapshot } from "../../../src/shared/messages";
 import { layout } from "../graph/layout";
 
-const rowHeight = 32;
-const x = (lane: number) => 8 + lane * 14;
 const colors = [
   "var(--vscode-charts-blue)",
   "var(--vscode-charts-orange)",
@@ -16,19 +14,33 @@ const color = (lane: number) => colors[lane % colors.length];
 
 export function CommitGraph({
   data,
+  commits,
   selected,
   select,
   wip,
+  showAuthor,
+  showDate,
+  showSha,
+  scale,
 }: {
   data: Snapshot;
+  commits?: Snapshot["commits"];
   selected: string;
   select: (sha: string) => void;
   wip: boolean;
+  showAuthor: boolean;
+  showDate: boolean;
+  showSha: boolean;
+  scale: number;
 }) {
+  const rowHeight = Math.max(30, Math.round(38 * (scale / 100)));
+  const laneWidth = Math.max(12, Math.round(14 * (scale / 100)));
+  const x = (lane: number) => 8 + lane * laneWidth;
   const viewport = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState(0);
   const [height, setHeight] = useState(320);
-  const { rows, width } = useMemo(() => layout(data.commits), [data.commits]);
+  const source = commits ?? data.commits;
+  const { rows, width } = useMemo(() => layout(source), [source]);
   const labels = useMemo(() => {
     const bySha = new Map<string, typeof data.branches>();
     for (const branch of data.branches) {
@@ -61,6 +73,15 @@ export function CommitGraph({
           ◉ WIP — Working tree
         </button>
       )}
+      <div className="graphHeader">
+        <span style={{ width: width * laneWidth + 2, flexShrink: 0 }}>
+          Graph
+        </span>
+        <span className="graphSubject">Description</span>
+        {showAuthor && <span className="graphAuthor">Author</span>}
+        {showDate && <span className="graphDate">Date</span>}
+        {showSha && <span className="graphHash">Commit</span>}
+      </div>
       <div
         className="graphViewport"
         ref={viewport}
@@ -70,7 +91,7 @@ export function CommitGraph({
       >
         <div style={{ height: rows.length * rowHeight }}>
           <div style={{ paddingTop: first * rowHeight }}>
-            {data.commits.slice(first, end).map((commit, visible) => {
+            {source.slice(first, end).map((commit, visible) => {
               const row = rows[first + visible];
               const head = data.status.head === commit.sha;
               return (
@@ -81,22 +102,9 @@ export function CommitGraph({
                   onClick={() => select(commit.sha)}
                   title={commit.subject}
                 >
-                  <span className="graphLabels">
-                    {head && <span className="graphPill">HEAD</span>}
-                    {labels.get(commit.sha)?.map((branch) => (
-                      <span
-                        className="graphPill"
-                        title={branch.ref}
-                        key={branch.ref}
-                      >
-                        {branch.remote ? "↗ " : ""}
-                        {branch.name}
-                      </span>
-                    ))}
-                  </span>
                   <svg
                     aria-hidden="true"
-                    width={width * 14 + 2}
+                    width={width * laneWidth + 2}
                     height={rowHeight}
                   >
                     {row.incoming && (
@@ -129,10 +137,33 @@ export function CommitGraph({
                       fill={color(row.lane)}
                     />
                   </svg>
-                  <span className="graphSubject">{commit.subject}</span>
-                  <span className="graphAuthor">{commit.author}</span>
-                  <time dateTime={commit.date}>{commit.date.slice(0, 10)}</time>
-                  <code>{commit.sha.slice(0, 8)}</code>
+                  <span className="graphSubject graphDescription">
+                    <span className="graphBadges">
+                      {head && <span className="graphPill">HEAD</span>}
+                      {labels.get(commit.sha)?.map((branch) => (
+                        <span
+                          className="graphPill"
+                          title={branch.ref}
+                          key={branch.ref}
+                        >
+                          {branch.remote ? "↗ " : ""}
+                          {branch.name}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="graphMessage">{commit.subject}</span>
+                  </span>
+                  {showAuthor && (
+                    <span className="graphAuthor">{commit.author}</span>
+                  )}
+                  {showDate && (
+                    <time className="graphDate" dateTime={commit.date}>
+                      {commit.date.slice(0, 10)}
+                    </time>
+                  )}
+                  {showSha && (
+                    <code className="graphHash">{commit.sha.slice(0, 8)}</code>
+                  )}
                 </button>
               );
             })}

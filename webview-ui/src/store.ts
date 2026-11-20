@@ -41,6 +41,7 @@ interface State {
   selectRepo: (repo: string) => Promise<void>;
   more: () => Promise<void>;
   mutate: (mutation: Mutation) => Promise<boolean>;
+  terminal: () => Promise<void>;
   dismiss: () => void;
 }
 
@@ -114,10 +115,29 @@ export const useStore = create<State>((set, get) => ({
       if (applied && repo === get().repo) await get().selectRepo(repo);
       return applied;
     } catch (error) {
-      set({ error: errorText(error) });
+      const message = errorText(error);
+      if (repo === get().repo) {
+        try {
+          const data = await request("snapshot", { repo });
+          if (repo === get().repo) set({ data, error: message });
+        } catch (refreshError) {
+          set({
+            error: `${message}\nRefresh failed: ${errorText(refreshError)}`,
+          });
+        }
+      } else {
+        set({ error: message });
+      }
       return false;
     } finally {
       set({ writing: false });
+    }
+  },
+  async terminal() {
+    try {
+      await request("terminal", { repo: get().repo });
+    } catch (error) {
+      set({ error: errorText(error) });
     }
   },
   dismiss: () => set({ error: undefined }),

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import * as vscode from "vscode";
 import { GitService } from "./git/GitService.js";
 import { RepoWatcher } from "./git/RepoWatcher.js";
+import { collectRepos } from "./git/discoverRepos.js";
 import {
   isRequest,
   type Repo,
@@ -14,6 +15,9 @@ export class GraphPanel implements vscode.Disposable {
   private readonly subscriptions: vscode.Disposable[] = [];
   private readonly repos = new Map<string, Repo>();
   private readonly watched = new Map<string, Promise<RepoWatcher>>();
+  private gitApi?: GitApi;
+  private gitApiInitialization?: Promise<void>;
+  private gitApiSubscriptions: vscode.Disposable[] = [];
 
   constructor(
     private readonly panel: vscode.WebviewPanel,
@@ -69,14 +73,20 @@ export class GraphPanel implements vscode.Disposable {
         const folders = (vscode.workspace.workspaceFolders ?? []).filter(
           ({ uri }) => uri.scheme === "file",
         );
-        const discovered = await Promise.all(
-          folders.map(async ({ uri, name }) => {
-            const id = await this.git.root(uri.fsPath, signal);
-            return id ? { id, name } : null;
-          }),
+        await this.initializeGitApi();
+        const roots = await Promise.all(
+          folders.map(({ uri }) => this.git.root(uri.fsPath, signal)),
+        );
+        signal.throwIfAborted();
+        const discovered = collectRepos(
+          folders.map(({ uri, name }) => ({ path: uri.fsPath, name })),
+          roots,
+          (this.gitApi?.repositories ?? [])
+            .filter(({ rootUri }) => rootUri.scheme === "file")
+            .map(({ rootUri }) => rootUri.fsPath),
         );
         this.repos.clear();
-        for (const repo of discovered) if (repo) this.repos.set(repo.id, repo);
+        for (const repo of discovered) this.repos.set(repo.id, repo);
         for (const [id, watcher] of this.watched) {
           if (!this.repos.has(id)) {
             this.watched.delete(id);
@@ -91,11 +101,35 @@ export class GraphPanel implements vscode.Disposable {
         const repo = this.repos.get(value.input.repo);
         if (!repo) throw new Error("This repository is no longer available.");
         const mutation = value.input.mutation;
-        if (mutation.action === "commit" && mutation.amend) {
-          const confirm = "Amend Commit";
+        const prompt =
+          mutation.action === "commit" && mutation.amend
+            ? [
+                "Amending rewrites the current commit. Continue?",
+                "Amend Commit",
+              ]
+            : mutation.action === "merge"
+              ? [
+                  `Switch to ${mutation.target} and merge ${mutation.source} into it?`,
+                  "Switch and Merge",
+                ]
+              : mutation.action === "deleteBranch"
+                ? [`Delete local branch ${mutation.name}?`, "Delete Branch"]
+                : mutation.action === "checkout"
+                  ? [`Switch to branch ${mutation.name}?`, "Switch Branch"]
+                  : mutation.action === "pull"
+                    ? ["Pull changes into the current branch?", "Pull"]
+                    : mutation.action === "resolve" &&
+                        /^(?:<{7}|={7}|>{7})(?: |$)/m.test(mutation.content)
+                      ? [
+                          "The file still contains conflict markers. Save and stage it anyway?",
+                          "Save and Stage",
+                        ]
+                      : undefined;
+        if (prompt) {
+          const [message, confirm] = prompt;
           if (
             (await vscode.window.showWarningMessage(
-              "Amending rewrites the current commit. Continue?",
+              message,
               { modal: true },
               confirm,
             )) !== confirm
@@ -112,23 +146,37 @@ export class GraphPanel implements vscode.Disposable {
       } else {
         const repo = this.repos.get(value.input.repo);
         if (!repo) throw new Error("This repository is no longer available.");
-        const size = vscode.workspace
-          .getConfiguration("gitflowGraph", vscode.Uri.file(repo.id))
-          .get("pageSize", 500);
-        const pageSize = Math.min(1000, Math.max(1, Math.floor(size)));
-        if (value.type === "history") {
-          output = await this.git.history(
-            repo.id,
-            value.input.offset,
-            pageSize,
-            signal,
-          );
+        if (value.type === "terminal") {
+          vscode.window
+            .createTerminal({
+              name: `Git: ${repo.name}`,
+              cwd: vscode.Uri.file(repo.id),
+            })
+            .show();
+          output = true;
+        } else if (value.type === "details") {
+          output = await this.git.details(repo.id, value.input.sha, signal);
+        } else if (value.type === "conflict") {
+          output = await this.git.conflict(repo.id, value.input.path, signal);
         } else {
-          await this.watch(repo.id);
-          const snapshot = await this.git.snapshot(repo.id, pageSize, signal);
-          signal.throwIfAborted();
-          this.updateStatus(snapshot.status);
-          output = snapshot;
+          const size = vscode.workspace
+            .getConfiguration("gitflowGraph", vscode.Uri.file(repo.id))
+            .get("pageSize", 500);
+          const pageSize = Math.min(1000, Math.max(1, Math.floor(size)));
+          if (value.type === "history") {
+            output = await this.git.history(
+              repo.id,
+              value.input.offset,
+              pageSize,
+              signal,
+            );
+          } else {
+            await this.watch(repo.id);
+            const snapshot = await this.git.snapshot(repo.id, pageSize, signal);
+            signal.throwIfAborted();
+            this.updateStatus(snapshot.status);
+            output = snapshot;
+          }
         }
       }
       reply = { id: value.id, ok: true, output };
@@ -141,6 +189,40 @@ export class GraphPanel implements vscode.Disposable {
       };
     }
     if (!signal.aborted) await this.panel.webview.postMessage(reply);
+  }
+
+  private initializeGitApi(): Promise<void> {
+    if (this.gitApiInitialization) return this.gitApiInitialization;
+    this.gitApiInitialization = (async () => {
+      const extension =
+        vscode.extensions.getExtension<GitExtension>("vscode.git");
+      if (!extension) return;
+      const git = await extension.activate();
+      if (this.lifetime.signal.aborted) return;
+      const bind = () => {
+        for (const subscription of this.gitApiSubscriptions)
+          subscription.dispose();
+        this.gitApiSubscriptions = [];
+        this.gitApi = git.enabled ? git.getAPI(1) : undefined;
+        if (this.gitApi) {
+          this.gitApiSubscriptions.push(
+            this.gitApi.onDidOpenRepository(() => this.refresh()),
+            this.gitApi.onDidCloseRepository(() => this.refresh()),
+          );
+        }
+      };
+      this.subscriptions.push(
+        git.onDidChangeEnablement(() => {
+          bind();
+          this.refresh();
+        }),
+      );
+      bind();
+    })().catch((error: unknown) => {
+      this.gitApiInitialization = undefined;
+      throw error;
+    });
+    return this.gitApiInitialization;
   }
 
   private watch(repo: string): Promise<RepoWatcher> {
@@ -161,6 +243,7 @@ export class GraphPanel implements vscode.Disposable {
   private release() {
     this.lifetime.abort();
     for (const subscription of this.subscriptions) subscription.dispose();
+    for (const subscription of this.gitApiSubscriptions) subscription.dispose();
     for (const watcher of this.watched.values())
       void watcher.then(
         (item) => item.dispose(),
@@ -175,3 +258,15 @@ export class GraphPanel implements vscode.Disposable {
 }
 
 type ReplySuccess = Extract<Reply, { ok: true }>["output"];
+
+interface GitApi {
+  repositories: readonly { rootUri: vscode.Uri }[];
+  onDidOpenRepository: vscode.Event<unknown>;
+  onDidCloseRepository: vscode.Event<unknown>;
+}
+
+interface GitExtension {
+  enabled: boolean;
+  onDidChangeEnablement: vscode.Event<boolean>;
+  getAPI(version: 1): GitApi;
+}

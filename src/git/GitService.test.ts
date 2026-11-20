@@ -37,50 +37,6 @@ it("reads an unborn branch, paginates history, and preserves rename paths", asyn
     nextOffset: null,
     status: { head: null, branch: "main" },
   });
-
-  it("stages literal paths, unstages before the first commit, commits, amends, and branches", async () => {
-    const cwd = (repo = mkdtempSync(join(tmpdir(), "gitflow-write-test-")));
-    const git = (...args: string[]) =>
-      execFileSync("git", args, { cwd, stdio: "pipe" });
-    git("init", "-b", "main");
-    git("config", "user.name", "Test Author");
-    git("config", "user.email", "test@example.invalid");
-    git("config", "commit.gpgsign", "false");
-    const service = new GitService(() => "git");
-    const signal = new AbortController().signal;
-    const path = "[test].txt";
-    writeFileSync(join(cwd, path), "test");
-    writeFileSync(join(cwd, "t.txt"), "not staged");
-    await service.mutate(cwd, { action: "stage", path }, signal);
-    expect(git("diff", "--cached", "--name-only").toString().trim()).toBe(path);
-    await service.mutate(cwd, { action: "unstage", path }, signal);
-    expect(git("diff", "--cached", "--name-only").toString()).toBe("");
-    await service.mutate(cwd, { action: "stage", path }, signal);
-    await service.mutate(
-      cwd,
-      { action: "commit", message: "Initial\n\nBody", amend: false },
-      signal,
-    );
-    await service.mutate(
-      cwd,
-      { action: "commit", message: "Amended", amend: true },
-      signal,
-    );
-    const snapshot = await service.snapshot(cwd, 20, signal);
-    expect(snapshot.commits.map(({ subject }) => subject)).toEqual(["Amended"]);
-    const sha = snapshot.commits[0].sha;
-    await service.mutate(
-      cwd,
-      { action: "branch", name: "feature/test", sha },
-      signal,
-    );
-    expect(git("rev-parse", "refs/heads/feature/test").toString().trim()).toBe(
-      sha,
-    );
-    await expect(
-      service.mutate(cwd, { action: "branch", name: "bad..ref", sha }, signal),
-    ).rejects.toThrow();
-  });
   writeFileSync(join(cwd, "original name.txt"), "test");
   git("add", "--", "original name.txt");
   git("commit", "-m", "Root");
@@ -106,4 +62,48 @@ it("reads an unborn branch, paginates history, and preserves rename paths", asyn
     { path: "renamed file.txt", originalPath: "original name.txt", index: "R" },
     { path: "untracked.txt", kind: "untracked" },
   ]);
+});
+
+it("stages literal paths, unstages before the first commit, commits, amends, and branches", async () => {
+  const cwd = (repo = mkdtempSync(join(tmpdir(), "gitflow-write-test-")));
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd, stdio: "pipe" });
+  git("init", "-b", "main");
+  git("config", "user.name", "Test Author");
+  git("config", "user.email", "test@example.invalid");
+  git("config", "commit.gpgsign", "false");
+  const service = new GitService(() => "git");
+  const signal = new AbortController().signal;
+  const path = "[test].txt";
+  writeFileSync(join(cwd, path), "test");
+  writeFileSync(join(cwd, "t.txt"), "not staged");
+  await service.mutate(cwd, { action: "stage", path }, signal);
+  expect(git("diff", "--cached", "--name-only").toString().trim()).toBe(path);
+  await service.mutate(cwd, { action: "unstage", path }, signal);
+  expect(git("diff", "--cached", "--name-only").toString()).toBe("");
+  await service.mutate(cwd, { action: "stage", path }, signal);
+  await service.mutate(
+    cwd,
+    { action: "commit", message: "Initial\n\nBody", amend: false },
+    signal,
+  );
+  await service.mutate(
+    cwd,
+    { action: "commit", message: "Amended", amend: true },
+    signal,
+  );
+  const snapshot = await service.snapshot(cwd, 20, signal);
+  expect(snapshot.commits.map(({ subject }) => subject)).toEqual(["Amended"]);
+  const sha = snapshot.commits[0].sha;
+  await service.mutate(
+    cwd,
+    { action: "branch", name: "feature/test", sha },
+    signal,
+  );
+  expect(git("rev-parse", "refs/heads/feature/test").toString().trim()).toBe(
+    sha,
+  );
+  await expect(
+    service.mutate(cwd, { action: "branch", name: "bad..ref", sha }, signal),
+  ).rejects.toThrow();
 });
