@@ -1,0 +1,8 @@
+**
+!dist/
+!dist/extension.js
+!dist/webview/
+!dist/webview/assets/
+!dist/webview/assets/**
+!README.md
+!package.json

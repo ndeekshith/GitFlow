@@ -1,0 +1,80 @@
+{
+  "name": "gitflow-graph",
+  "displayName": "GitFlow Graph",
+  "description": "A visual Git workspace for VS Code.",
+  "version": "0.1.0",
+  "publisher": "gitflow-graph",
+  "private": true,
+  "engines": {
+    "vscode": "^1.95.0",
+    "node": ">=22.12.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Visualization"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "gitflowGraph.open",
+        "title": "GitFlow Graph: Open"
+      },
+      {
+        "command": "gitflowGraph.refresh",
+        "title": "GitFlow Graph: Refresh"
+      }
+    ],
+    "configuration": {
+      "title": "GitFlow Graph",
+      "properties": {
+        "gitflowGraph.pageSize": {
+          "type": "integer",
+          "default": 500,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Commits per history page."
+        },
+        "gitflowGraph.gitPath": {
+          "type": "string",
+          "default": "git",
+          "scope": "application",
+          "description": "Path to the system Git executable."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p webview-ui/tsconfig.json",
+    "compile": "npm run typecheck && node esbuild.js && vite build webview-ui --config webview-ui/vite.config.ts",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/vscode": "~1.95.0",
+    "esbuild": "^0.27.0",
+    "eslint": "^9.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.0.0",
+    "vite": "^7.0.0",
+    "vitest": "^4.0.0"
+  }
+}
