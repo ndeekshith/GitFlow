@@ -3,9 +3,14 @@
   "displayName": "GitFlow Graph",
   "description": "A visual Git workspace for VS Code.",
   "version": "0.1.0",
-  "icon": "media/icon.svg",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ndeekshith/GitFlow.git"
+  },
+  "icon": "media/icon.png",
   "publisher": "gitflow-graph",
-  "private": true,
+  "private": false,
   "engines": {
     "vscode": "^1.95.0",
     "node": ">=22.12.0"
@@ -56,6 +61,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p webview-ui/tsconfig.json",
     "compile": "npm run typecheck && node esbuild.js && vite build webview-ui --config webview-ui/vite.config.ts",
+    "package": "vsce package",
     "test": "vitest run",
     "lint": "eslint .",
     "format": "prettier --write ."
@@ -70,6 +76,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/vscode": "~1.95.0",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.27.0",
     "eslint": "^9.0.0",
     "prettier": "^3.0.0",
