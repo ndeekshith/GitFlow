@@ -72,7 +72,7 @@ export function CommitGraph({
       {/* Apple / GitKraken WIP row */}
       {wip && (
         <div
-          className={`apple-wip-banner${!selected ? " selected" : ""}`}
+          className={`app-wip-banner${!selected ? " selected" : ""}`}
           onClick={() => select("")}
           title="Uncommitted changes in working tree"
         >
@@ -101,7 +101,7 @@ export function CommitGraph({
       )}
 
       {/* Column Headers */}
-      <div className="apple-graph-header">
+      <div className="app-graph-header">
         <span style={{ width: svgTotalWidth, flexShrink: 0 }}>Graph</span>
         <span style={{ flex: 1, minWidth: 160, paddingLeft: 8 }}>Commit Message</span>
         {showAuthor && <span style={{ width: 140, flexShrink: 0 }}>Author</span>}
@@ -109,7 +109,7 @@ export function CommitGraph({
         {showSha && <span style={{ width: 75, flexShrink: 0, textAlign: "right", paddingRight: 8 }}>SHA</span>}
       </div>
 
-      <div className="apple-graph-scroll-area" ref={viewport}>
+      <div className="app-graph-scroll-area" ref={viewport}>
         <div>
           {source.map((commit, index) => {
             const row = rows[index];
@@ -123,7 +123,7 @@ export function CommitGraph({
                 {/* Commit Row button */}
                 <button
                   type="button"
-                  className={`apple-commit-row${isSelected ? " selected" : ""}`}
+                  className={`app-commit-row${isSelected ? " selected" : ""}`}
                   onClick={() => select(isSelected ? "" : commit.sha)}
                   title={`${commit.sha}\n${commit.subject}\nAuthor: ${commit.author}`}
                   style={{ height: rowHeight }}
@@ -227,12 +227,12 @@ export function CommitGraph({
                     {(isHead || (branchList && branchList.length > 0)) && (
                       <div style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
                         {isHead && (
-                          <span className="apple-pill head">HEAD</span>
+                          <span className="app-pill head">HEAD</span>
                         )}
                         {branchList?.map((branch) => (
                           <span
                             key={branch.ref}
-                            className={`apple-pill ${branch.remote ? "remote" : "branch"}`}
+                            className={`app-pill ${branch.remote ? "remote" : "branch"}`}
                             title={branch.ref}
                           >
                             {branch.remote ? "origin/" : ""}
@@ -249,23 +249,24 @@ export function CommitGraph({
                       whiteSpace: "nowrap",
                       fontWeight: 500,
                       fontSize: 12,
+                      color: "#f0f3f8",
                     }}>
                       {commit.subject}
                     </span>
                   </div>
 
                   {showAuthor && (
-                    <span style={{ width: 140, flexShrink: 0, fontSize: 11.5, color: "var(--apple-text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <span style={{ width: 140, flexShrink: 0, fontSize: 11.5, color: "var(--gfg-text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {commit.author}
                     </span>
                   )}
                   {showDate && (
-                    <span style={{ width: 110, flexShrink: 0, fontSize: 11, color: "var(--apple-text-tertiary)" }}>
+                    <span style={{ width: 110, flexShrink: 0, fontSize: 11, color: "var(--gfg-text-tertiary)" }}>
                       {commit.date.slice(0, 10)}
                     </span>
                   )}
                   {showSha && (
-                    <code style={{ width: 75, flexShrink: 0, fontFamily: "monospace", fontSize: 11, color: "var(--apple-teal)", textAlign: "right", paddingRight: 8 }}>
+                    <code style={{ width: 75, flexShrink: 0, fontFamily: "monospace", fontSize: 11, color: "var(--gfg-teal)", textAlign: "right", paddingRight: 8 }}>
                       {commit.sha.slice(0, 7)}
                     </code>
                   )}
@@ -273,8 +274,8 @@ export function CommitGraph({
 
                 {/* INLINE COMMIT DETAILS IN GRAPH ITSELF */}
                 {isSelected && (
-                  <div className="apple-inline-details-card">
-                    <div className="apple-inline-details-header">
+                  <div className="app-inline-details-card">
+                    <div className="app-inline-details-header">
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <span style={{ fontSize: 12, fontWeight: 700, color: "#fff" }}>
                           Commit Details
@@ -282,11 +283,11 @@ export function CommitGraph({
                         <code style={{
                           fontSize: 11,
                           fontFamily: "monospace",
-                          background: "rgba(100, 210, 255, 0.15)",
-                          color: "var(--apple-teal)",
+                          background: "rgba(0, 206, 201, 0.15)",
+                          color: "var(--gfg-teal)",
                           padding: "2px 8px",
                           borderRadius: 6,
-                          border: "1px solid rgba(100, 210, 255, 0.3)",
+                          border: "1px solid rgba(0, 206, 201, 0.3)",
                         }}>
                           {commit.sha}
                         </code>
@@ -309,8 +310,8 @@ export function CommitGraph({
                             value={newBranchInput}
                             onChange={(e) => setNewBranchInput(e.target.value)}
                             style={{
-                              background: "rgba(0, 0, 0, 0.3)",
-                              border: "1px solid var(--apple-border)",
+                              background: "rgba(0, 0, 0, 0.4)",
+                              border: "1px solid var(--gfg-border)",
                               borderRadius: 6,
                               padding: "3px 8px",
                               color: "#fff",
@@ -321,7 +322,7 @@ export function CommitGraph({
                           />
                           <button
                             type="submit"
-                            className="apple-btn"
+                            className="app-btn"
                             disabled={!newBranchInput.trim()}
                             style={{ padding: "3px 8px", fontSize: 11 }}
                           >
@@ -331,7 +332,7 @@ export function CommitGraph({
 
                         <button
                           type="button"
-                          className="apple-btn"
+                          className="app-btn"
                           style={{ padding: "3px 8px", fontSize: 11 }}
                           onClick={() => select("")}
                         >
@@ -340,7 +341,7 @@ export function CommitGraph({
                       </div>
                     </div>
 
-                    <div className="apple-inline-details-body">
+                    <div className="app-inline-details-body">
                       <CommitDetails repo={repo} sha={commit.sha} mutate={mutate} />
                     </div>
                   </div>
