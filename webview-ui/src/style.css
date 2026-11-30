@@ -1,60 +1,56 @@
 /* =========================================================
-   Apple macOS / VisionOS Human Interface Guidelines Aesthetic
-   Infused with GitKraken & Git Graph workflow functionality
+   GitFlow Graph Studio - Dark Theme & Fluid Layout
    ========================================================= */
 
 :root {
-  /* Apple Pro Dark Theme Palette */
-  --apple-bg-base: #16181d;
-  --apple-bg-translucent: rgba(22, 24, 29, 0.75);
-  --apple-bg-card: rgba(30, 34, 42, 0.65);
-  --apple-bg-card-hover: rgba(38, 43, 54, 0.85);
-  --apple-bg-elevated: #21252f;
-  --apple-bg-input: rgba(18, 20, 26, 0.6);
+  --gfg-bg-base: #14171f;
+  --gfg-bg-translucent: rgba(20, 23, 31, 0.85);
+  --gfg-bg-panel: #1a1e29;
+  --gfg-bg-card: #222736;
+  --gfg-bg-card-hover: #2a3144;
+  --gfg-bg-input: #10131a;
 
-  /* Apple System Borders & Shadows */
-  --apple-border: rgba(255, 255, 255, 0.09);
-  --apple-border-subtle: rgba(255, 255, 255, 0.05);
-  --apple-border-focus: #0a84ff;
-  --apple-shadow-subtle: 0 2px 8px rgba(0, 0, 0, 0.25);
-  --apple-shadow-card: 0 4px 16px rgba(0, 0, 0, 0.35);
-  --apple-shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  /* Borders & Shadows */
+  --gfg-border: rgba(255, 255, 255, 0.08);
+  --gfg-border-subtle: rgba(255, 255, 255, 0.04);
+  --gfg-border-focus: #0a84ff;
+  --gfg-shadow-subtle: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --gfg-shadow-card: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --gfg-shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.1);
 
   /* Typography Colors */
-  --apple-text-primary: #f5f5f7;
-  --apple-text-secondary: #a1a1a6;
-  --apple-text-tertiary: #6e6e73;
-  --apple-text-white: #ffffff;
+  --gfg-text-primary: #f0f3f8;
+  --gfg-text-secondary: #9aa5b8;
+  --gfg-text-tertiary: #657185;
+  --gfg-text-white: #ffffff;
 
-  /* Apple System Accent Colors */
-  --apple-blue: #0a84ff;
-  --apple-blue-soft: rgba(10, 132, 255, 0.15);
-  --apple-teal: #64d2ff;
-  --apple-teal-soft: rgba(100, 210, 255, 0.15);
-  --apple-green: #30d158;
-  --apple-green-soft: rgba(48, 209, 88, 0.15);
-  --apple-yellow: #ffd60a;
-  --apple-yellow-soft: rgba(255, 214, 10, 0.15);
-  --apple-orange: #ff9f0a;
-  --apple-orange-soft: rgba(255, 159, 10, 0.15);
-  --apple-red: #ff453a;
-  --apple-red-soft: rgba(255, 69, 58, 0.15);
-  --apple-purple: #bf5af2;
-  --apple-purple-soft: rgba(191, 90, 242, 0.15);
-  --apple-indigo: #5e5ce6;
-  --apple-pink: #ff375f;
+  /* System Accent Colors */
+  --gfg-blue: #0a84ff;
+  --gfg-blue-soft: rgba(10, 132, 255, 0.16);
+  --gfg-teal: #00cec9;
+  --gfg-teal-soft: rgba(0, 206, 201, 0.16);
+  --gfg-green: #30d158;
+  --gfg-green-soft: rgba(48, 209, 88, 0.16);
+  --gfg-yellow: #ffd60a;
+  --gfg-yellow-soft: rgba(255, 214, 10, 0.16);
+  --gfg-orange: #ff9f0a;
+  --gfg-orange-soft: rgba(255, 159, 10, 0.16);
+  --gfg-red: #ff453a;
+  --gfg-red-soft: rgba(255, 69, 58, 0.16);
+  --gfg-purple: #bf5af2;
+  --gfg-purple-soft: rgba(191, 90, 242, 0.16);
 
   /* UI Metrics & Radius */
-  --apple-radius-sm: 6px;
-  --apple-radius-md: 10px;
-  --apple-radius-lg: 14px;
-  --apple-radius-full: 9999px;
+  --gfg-radius-sm: 5px;
+  --gfg-radius-md: 8px;
+  --gfg-radius-lg: 12px;
+  --gfg-radius-full: 9999px;
 
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   font-size: 13px;
   letter-spacing: -0.01em;
-  color: var(--apple-text-primary);
-  background-color: var(--apple-bg-base);
+  color: var(--gfg-text-primary);
+  background-color: var(--gfg-bg-base);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -66,7 +62,7 @@ body {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background-color: var(--apple-bg-base);
+  background-color: var(--gfg-bg-base);
   user-select: none;
 }
 
@@ -74,663 +70,684 @@ body {
   height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 /* =========================================================
-   Apple macOS Style Top Bar / Frosted Glass Header
+   Global Form & Select Controls (Fixes Whitish Native Options)
    ========================================================= */
-.apple-top-bar {
+select, option, input, textarea {
+  background-color: #1a1e29;
+  color: #f0f3f8;
+  border-color: rgba(255, 255, 255, 0.1);
+  font-family: inherit;
+}
+
+select option {
+  background-color: #1a1e29 !important;
+  color: #f0f3f8 !important;
+  padding: 6px 10px;
+}
+
+select:focus, input:focus, textarea:focus {
+  outline: none;
+  border-color: var(--gfg-blue);
+}
+
+/* =========================================================
+   Top Bar / Header
+   ========================================================= */
+.app-top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 50px;
-  min-height: 50px;
-  padding: 0 16px;
-  background: var(--apple-bg-translucent);
-  backdrop-filter: blur(25px) saturate(180%);
-  -webkit-backdrop-filter: blur(25px) saturate(180%);
-  border-bottom: 1px solid var(--apple-border);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  height: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  background: var(--gfg-bg-translucent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--gfg-border);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
   z-index: 30;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
-.apple-window-group {
+.app-brand-group {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
-/* Apple 3-traffic lights decoration */
-.apple-traffic-lights {
+.app-brand-icon-box {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--gfg-radius-md);
+  background: linear-gradient(135deg, #00cec9 0%, #0984e3 100%);
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin-right: 4px;
+  justify-content: center;
+  box-shadow: 0 0 10px rgba(0, 206, 201, 0.35);
+  color: #fff;
+  flex-shrink: 0;
 }
 
-.apple-light {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
-}
-
-.apple-light.close { background: #ff5f56; }
-.apple-light.minimize { background: #ffbd2e; }
-.apple-light.maximize { background: #27c93f; }
-
-.apple-brand-title {
+.app-brand-title {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 13.5px;
-  font-weight: 600;
-  color: var(--apple-text-white);
+  font-weight: 700;
+  color: var(--gfg-text-white);
   letter-spacing: -0.02em;
 }
 
-.apple-brand-badge {
+.app-brand-badge {
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 700;
   padding: 2px 7px;
-  border-radius: var(--apple-radius-full);
-  background: var(--apple-teal-soft);
-  color: var(--apple-teal);
-  border: 1px solid rgba(100, 210, 255, 0.3);
+  border-radius: var(--gfg-radius-full);
+  background: var(--gfg-teal-soft);
+  color: var(--gfg-teal);
+  border: 1px solid rgba(0, 206, 201, 0.3);
+  text-transform: uppercase;
 }
 
-/* Apple Segmented Repository Selector */
-.apple-repo-picker {
+/* Repository Picker */
+.app-repo-picker {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: var(--apple-bg-card);
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--apple-border);
-  border-radius: var(--apple-radius-md);
+  background: var(--gfg-bg-card);
+  border: 1px solid var(--gfg-border);
+  border-radius: var(--gfg-radius-md);
   padding: 3px 10px;
-  box-shadow: var(--apple-shadow-subtle);
+  box-shadow: var(--gfg-shadow-subtle);
   transition: all 0.2s ease;
+  flex-shrink: 0;
 }
 
-.apple-repo-picker:hover {
-  background: var(--apple-bg-card-hover);
+.app-repo-picker:hover {
+  background: var(--gfg-bg-card-hover);
   border-color: rgba(255, 255, 255, 0.18);
 }
 
-.apple-repo-picker select {
+.app-repo-picker select {
   background: transparent;
   border: none;
-  color: var(--apple-text-primary);
+  color: var(--gfg-text-primary);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   outline: none;
   cursor: pointer;
   padding: 2px 0;
+  max-width: 160px;
+  text-overflow: ellipsis;
 }
 
-/* Apple Frosted Action Toolbar */
-.apple-segmented-toolbar {
+/* Toolbar Buttons */
+.app-segmented-toolbar {
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(15px);
+  background: rgba(255, 255, 255, 0.04);
   padding: 3px;
-  border-radius: var(--apple-radius-md);
-  border: 1px solid var(--apple-border);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+  border-radius: var(--gfg-radius-md);
+  border: 1px solid var(--gfg-border);
+  flex-shrink: 0;
+  gap: 2px;
 }
 
-.apple-segmented-btn {
+.app-segmented-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   background: transparent;
   border: none;
-  color: var(--apple-text-secondary);
-  padding: 5px 12px;
-  border-radius: var(--apple-radius-sm);
+  color: var(--gfg-text-secondary);
+  padding: 4px 10px;
+  border-radius: var(--gfg-radius-sm);
   font-size: 11.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+  transition: all 0.15s ease;
 }
 
-.apple-segmented-btn:hover:not(:disabled) {
+.app-segmented-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.08);
-  color: var(--apple-text-white);
+  color: var(--gfg-text-white);
 }
 
-.apple-segmented-btn:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.apple-segmented-btn:disabled {
+.app-segmented-btn:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }
 
-.apple-segmented-btn.highlight {
-  background: var(--apple-yellow-soft);
-  color: var(--apple-yellow);
+.app-segmented-btn.highlight {
+  background: var(--gfg-yellow-soft);
+  color: var(--gfg-yellow);
   font-weight: 600;
 }
 
-.apple-segmented-btn.highlight:hover:not(:disabled) {
-  background: rgba(255, 214, 10, 0.25);
-}
-
-/* Apple Current Branch Capsule */
-.apple-branch-capsule {
+/* Current Branch Capsule */
+.app-branch-capsule {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: var(--apple-blue-soft);
+  background: var(--gfg-blue-soft);
   border: 1px solid rgba(10, 132, 255, 0.3);
-  padding: 4px 12px;
-  border-radius: var(--apple-radius-full);
+  padding: 3px 10px;
+  border-radius: var(--gfg-radius-full);
   font-size: 11.5px;
   font-weight: 500;
-  color: var(--apple-blue);
-  box-shadow: 0 0 12px rgba(10, 132, 255, 0.15);
+  color: var(--gfg-blue);
+  flex-shrink: 0;
 }
 
-.apple-branch-capsule select {
+.app-branch-capsule select {
   background: transparent;
   border: none;
-  color: var(--apple-blue);
+  color: var(--gfg-blue);
   font-weight: 600;
   outline: none;
   cursor: pointer;
   font-size: 11.5px;
+  max-width: 140px;
+  text-overflow: ellipsis;
 }
 
 /* =========================================================
-   Workspace 3-Column Layout
+   Workspace 3-Column Layout with Draggable Dividers
    ========================================================= */
-.apple-workspace-layout {
+.app-workspace-layout {
   flex: 1;
   display: flex;
   min-height: 0;
+  min-width: 0;
   overflow: hidden;
   position: relative;
 }
 
+/* Resizer Handle Bars */
+.app-resizer-handle {
+  width: 5px;
+  cursor: col-resize;
+  background: transparent;
+  transition: background 0.15s ease;
+  z-index: 10;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.app-resizer-handle:hover,
+.app-resizer-handle.resizing {
+  background: var(--gfg-blue);
+}
+
+.app-resizer-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -2px;
+  right: -2px;
+}
+
 /* =========================================================
-   Left Sidebar: Apple Translucent Glass Sidebar
+   Left Sidebar: Branches & Remotes
    ========================================================= */
-.apple-sidebar-left {
-  width: 260px;
-  min-width: 220px;
-  max-width: 360px;
+.app-sidebar-left {
   display: flex;
   flex-direction: column;
-  background: rgba(20, 22, 27, 0.7);
-  backdrop-filter: blur(20px);
-  border-right: 1px solid var(--apple-border);
+  background: var(--gfg-bg-panel);
+  border-right: 1px solid var(--gfg-border);
   overflow: hidden;
+  min-width: 140px;
+  flex-shrink: 0;
 }
 
-.apple-sidebar-search {
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--apple-border-subtle);
+.app-sidebar-search {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--gfg-border-subtle);
+  flex-shrink: 0;
 }
 
-.apple-search-field {
+.app-search-field {
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: var(--apple-bg-input);
-  border: 1px solid var(--apple-border);
-  border-radius: var(--apple-radius-md);
-  padding: 5px 10px;
-  transition: all 0.2s ease;
+  gap: 6px;
+  background: var(--gfg-bg-input);
+  border: 1px solid var(--gfg-border);
+  border-radius: var(--gfg-radius-md);
+  padding: 4px 8px;
 }
 
-.apple-search-field:focus-within {
-  border-color: var(--apple-blue);
-  box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.25);
-  background: rgba(18, 20, 26, 0.9);
-}
-
-.apple-search-field input {
+.app-search-field input {
   background: transparent;
   border: none;
   outline: none;
-  color: var(--apple-text-primary);
+  color: var(--gfg-text-primary);
   font-size: 11.5px;
   width: 100%;
 }
 
-.apple-search-field input::placeholder {
-  color: var(--apple-text-tertiary);
-}
-
-/* Apple Section Header & Rows */
-.apple-section-header {
+.app-section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 14px;
+  padding: 7px 12px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--apple-text-tertiary);
+  color: var(--gfg-text-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   cursor: pointer;
-  transition: color 0.15s ease;
+  user-select: none;
 }
 
-.apple-section-header:hover {
-  color: var(--apple-text-secondary);
+.app-section-header:hover {
+  color: var(--gfg-text-secondary);
 }
 
-.apple-sidebar-item {
+.app-sidebar-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 14px 6px 22px;
-  margin: 1px 8px;
-  border-radius: var(--apple-radius-sm);
+  padding: 5px 10px 5px 18px;
+  margin: 1px 6px;
+  border-radius: var(--gfg-radius-sm);
   font-size: 12px;
-  color: var(--apple-text-primary);
+  color: var(--gfg-text-primary);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.12s ease;
 }
 
-.apple-sidebar-item:hover {
+.app-sidebar-item:hover {
   background: rgba(255, 255, 255, 0.06);
-  color: var(--apple-text-white);
+  color: var(--gfg-text-white);
 }
 
-.apple-sidebar-item.current {
-  background: var(--apple-blue-soft);
-  color: var(--apple-blue);
+.app-sidebar-item.current {
+  background: var(--gfg-blue-soft);
+  color: var(--gfg-blue);
   font-weight: 600;
 }
 
-.apple-badge {
+.app-badge {
   font-size: 10px;
   font-weight: 600;
   padding: 1px 6px;
-  border-radius: var(--apple-radius-full);
+  border-radius: var(--gfg-radius-full);
   background: rgba(255, 255, 255, 0.08);
-  color: var(--apple-text-secondary);
+  color: var(--gfg-text-secondary);
 }
 
-/* Apple Buttons */
-.apple-btn {
+/* General Buttons */
+.app-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   background: rgba(255, 255, 255, 0.07);
-  border: 1px solid var(--apple-border);
-  color: var(--apple-text-primary);
-  padding: 5px 12px;
-  border-radius: var(--apple-radius-md);
-  font-size: 11.5px;
+  border: 1px solid var(--gfg-border);
+  color: var(--gfg-text-primary);
+  padding: 4px 10px;
+  border-radius: var(--gfg-radius-md);
+  font-size: 11px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+  transition: all 0.15s ease;
 }
 
-.apple-btn:hover:not(:disabled) {
+.app-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.12);
-  color: var(--apple-text-white);
-  border-color: rgba(255, 255, 255, 0.15);
+  color: var(--gfg-text-white);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
-.apple-btn:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.apple-btn:disabled {
+.app-btn:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }
 
-.apple-btn.primary {
+.app-btn.primary {
   background: linear-gradient(180deg, #0a84ff 0%, #0071e3 100%);
   border-color: #2b8fff;
   color: #fff;
-  box-shadow: 0 2px 8px rgba(10, 132, 255, 0.35);
+  box-shadow: 0 2px 6px rgba(10, 132, 255, 0.35);
 }
 
-.apple-btn.primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #248fff 0%, #0a79eb 100%);
-}
-
-.apple-btn.success {
-  background: linear-gradient(180deg, #30d158 0%, #28a745 100%);
-  border-color: #3fe068;
-  color: #fff;
-}
-
-.apple-btn.danger {
-  background: var(--apple-red-soft);
-  color: var(--apple-red);
+.app-btn.danger {
+  background: var(--gfg-red-soft);
+  color: var(--gfg-red);
   border-color: rgba(255, 69, 58, 0.3);
 }
 
 /* =========================================================
-   Center Graph Area
+   Center Area: History Graph
    ========================================================= */
-.apple-center-graph {
+.app-center-graph {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: var(--apple-bg-base);
+  background: var(--gfg-bg-base);
   overflow: hidden;
 }
 
-.apple-graph-subbar {
+.app-graph-subbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 16px;
-  background: rgba(24, 27, 34, 0.6);
-  backdrop-filter: blur(15px);
-  border-bottom: 1px solid var(--apple-border);
+  padding: 6px 12px;
+  background: rgba(22, 25, 33, 0.9);
+  border-bottom: 1px solid var(--gfg-border);
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
-.apple-graph-header {
+/* Dark Styled Select Dropdown (Author Filter) */
+.app-select-dark {
+  background-color: #1a1e29 !important;
+  color: #f0f3f8 !important;
+  border: 1px solid var(--gfg-border) !important;
+  border-radius: var(--gfg-radius-md);
+  padding: 3px 8px;
+  font-size: 11px;
+  outline: none;
+  cursor: pointer;
+  max-width: 180px;
+}
+
+.app-select-dark option {
+  background-color: #1a1e29 !important;
+  color: #f0f3f8 !important;
+}
+
+.app-graph-header {
   display: flex;
   align-items: center;
   height: 28px;
-  padding: 0 16px;
-  background: rgba(18, 20, 26, 0.8);
-  border-bottom: 1px solid var(--apple-border);
+  padding: 0 12px;
+  background: #12141a;
+  border-bottom: 1px solid var(--gfg-border);
   font-size: 10px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--apple-text-tertiary);
+  color: var(--gfg-text-tertiary);
   z-index: 5;
+  flex-shrink: 0;
 }
 
-.apple-graph-scroll-area {
+.app-graph-scroll-area {
   flex: 1;
-  overflow-y: auto;
+  overflow: auto;
   position: relative;
+  min-height: 0;
 }
 
-/* WIP Row Banner */
-.apple-wip-banner {
+/* WIP Banner */
+.app-wip-banner {
   display: flex;
   align-items: center;
-  height: 38px;
-  padding: 0 16px;
-  background: var(--apple-yellow-soft);
+  height: 36px;
+  padding: 0 12px;
+  background: var(--gfg-yellow-soft);
   border-bottom: 1px solid rgba(255, 214, 10, 0.25);
-  color: var(--apple-yellow);
+  color: var(--gfg-yellow);
   cursor: pointer;
-  transition: all 0.15s ease;
+  flex-shrink: 0;
 }
 
-.apple-wip-banner:hover {
-  background: rgba(255, 214, 10, 0.22);
-}
-
-.apple-wip-banner.selected {
-  background: rgba(255, 214, 10, 0.3);
-  box-shadow: inset 3px 0 0 var(--apple-yellow);
+.app-wip-banner.selected {
+  background: rgba(255, 214, 10, 0.28);
+  box-shadow: inset 3px 0 0 var(--gfg-yellow);
 }
 
 /* Commit Row in Graph */
-.apple-commit-row {
+.app-commit-row {
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 0 16px;
+  padding: 0 12px;
   background: transparent;
   border: none;
-  border-bottom: 1px solid var(--apple-border-subtle);
-  color: var(--apple-text-primary);
+  border-bottom: 1px solid var(--gfg-border-subtle);
+  color: var(--gfg-text-primary);
   text-align: left;
   cursor: pointer;
-  transition: background 0.12s ease;
+  transition: background 0.1s ease;
   font-family: inherit;
+  flex-shrink: 0;
 }
 
-.apple-commit-row:hover {
-  background: rgba(255, 255, 255, 0.035);
+.app-commit-row:hover {
+  background: rgba(255, 255, 255, 0.04);
 }
 
-.apple-commit-row.selected {
+.app-commit-row.selected {
   background: rgba(10, 132, 255, 0.18);
-  box-shadow: inset 3px 0 0 var(--apple-blue);
+  box-shadow: inset 3px 0 0 var(--gfg-blue);
 }
 
-/* =========================================================
-   INLINE COMMIT DETAILS EXPANSION (Inside Graph Canvas!)
-   ========================================================= */
-.apple-inline-details-card {
-  margin: 6px 16px 12px 16px;
-  background: rgba(28, 32, 40, 0.95);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(10, 132, 255, 0.4);
-  border-radius: var(--apple-radius-lg);
-  box-shadow: var(--apple-shadow-card);
+/* Inline Commit Details Card */
+.app-inline-details-card {
+  margin: 6px 12px 12px 12px;
+  background: #181b24;
+  border: 1px solid rgba(10, 132, 255, 0.35);
+  border-radius: var(--gfg-radius-lg);
+  box-shadow: var(--gfg-shadow-card);
   overflow: hidden;
-  animation: slideDown 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes slideDown {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.apple-inline-details-header {
+.app-inline-details-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
+  padding: 8px 14px;
   background: rgba(10, 132, 255, 0.08);
-  border-bottom: 1px solid var(--apple-border);
+  border-bottom: 1px solid var(--gfg-border);
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.apple-inline-details-body {
-  padding: 14px 16px;
+.app-inline-details-body {
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  max-height: 480px;
+  overflow-y: auto;
 }
 
-/* Apple Pills for Branches */
-.apple-pill {
+/* Pills */
+.app-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: var(--apple-radius-full);
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: var(--gfg-radius-full);
   font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
 }
 
-.apple-pill.head {
-  background: linear-gradient(135deg, #0a84ff 0%, #64d2ff 100%);
+.app-pill.head {
+  background: linear-gradient(135deg, #0a84ff 0%, #00cec9 100%);
   color: #fff;
-  box-shadow: 0 2px 6px rgba(10, 132, 255, 0.4);
+  box-shadow: 0 1px 4px rgba(10, 132, 255, 0.4);
 }
 
-.apple-pill.branch {
-  background: var(--apple-blue-soft);
+.app-pill.branch {
+  background: var(--gfg-blue-soft);
   color: #70b4ff;
   border: 1px solid rgba(10, 132, 255, 0.35);
 }
 
-.apple-pill.remote {
-  background: var(--apple-purple-soft);
+.app-pill.remote {
+  background: var(--gfg-purple-soft);
   color: #d187ff;
   border: 1px solid rgba(191, 90, 242, 0.35);
 }
 
 /* =========================================================
-   Right Sidebar: Staging & Working Changes Inspector
+   Right Sidebar: Staging & Changes Inspector
    ========================================================= */
-.apple-sidebar-right {
-  width: 360px;
-  min-width: 280px;
-  max-width: 480px;
+.app-sidebar-right {
   display: flex;
   flex-direction: column;
-  background: rgba(20, 22, 27, 0.7);
-  backdrop-filter: blur(20px);
-  border-left: 1px solid var(--apple-border);
+  background: var(--gfg-bg-panel);
+  border-left: 1px solid var(--gfg-border);
   overflow: hidden;
+  min-width: 180px;
+  flex-shrink: 0;
 }
 
-.apple-inspector-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  background: rgba(24, 27, 34, 0.6);
-  border-bottom: 1px solid var(--apple-border);
-}
-
-.apple-card {
-  background: var(--apple-bg-card);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--apple-border);
-  border-radius: var(--apple-radius-md);
-  padding: 12px;
-  box-shadow: var(--apple-shadow-subtle);
-}
-
-/* =========================================================
-   2-PANEL / 3-PANEL INTERACTIVE MERGE CONFLICT RESOLVER MODAL
-   ========================================================= */
-.apple-conflict-modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(20px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 24px;
-}
-
-.apple-conflict-window {
-  width: 95vw;
-  max-width: 1280px;
-  height: 88vh;
-  background: #181b22;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: var(--apple-radius-lg);
-  box-shadow: var(--apple-shadow-modal);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  animation: zoomIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes zoomIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-.apple-conflict-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 20px;
-  background: rgba(25, 28, 36, 0.95);
-  border-bottom: 1px solid var(--apple-border);
-}
-
-.apple-conflict-panels-grid {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1px;
-  background: var(--apple-border);
-  min-height: 0;
-}
-
-.apple-conflict-panel {
-  display: flex;
-  flex-direction: column;
-  background: #14171e;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.apple-conflict-panel-header {
+.app-inspector-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--apple-border);
+  background: rgba(22, 25, 33, 0.9);
+  border-bottom: 1px solid var(--gfg-border);
+  flex-shrink: 0;
 }
 
-.apple-conflict-panel-header.current {
+.app-card {
+  background: var(--gfg-bg-card);
+  border: 1px solid var(--gfg-border);
+  border-radius: var(--gfg-radius-md);
+  padding: 10px;
+  box-shadow: var(--gfg-shadow-subtle);
+}
+
+/* =========================================================
+   2-Panel Conflict Resolver Modal
+   ========================================================= */
+.app-conflict-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(15px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.app-conflict-window {
+  width: 95vw;
+  max-width: 1200px;
+  height: 85vh;
+  background: #171a22;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--gfg-radius-lg);
+  box-shadow: var(--gfg-shadow-modal);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.app-conflict-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: #1d212b;
+  border-bottom: 1px solid var(--gfg-border);
+  flex-shrink: 0;
+}
+
+.app-conflict-panels-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--gfg-border);
+  min-height: 0;
+}
+
+.app-conflict-panel {
+  display: flex;
+  flex-direction: column;
+  background: #14161e;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-conflict-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--gfg-border);
+  font-weight: 600;
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+.app-conflict-panel-header.current {
   background: rgba(10, 132, 255, 0.12);
-  color: var(--apple-blue);
+  color: var(--gfg-blue);
 }
 
-.apple-conflict-panel-header.incoming {
+.app-conflict-panel-header.incoming {
   background: rgba(48, 209, 88, 0.12);
-  color: var(--apple-green);
+  color: var(--gfg-green);
 }
 
-.apple-conflict-panel-body {
+.app-conflict-panel-body {
   flex: 1;
   overflow-y: auto;
-  padding: 14px;
+  padding: 12px;
   font-family: var(--vscode-editor-font-family, monospace);
   font-size: 12px;
   line-height: 1.5;
   white-space: pre-wrap;
-  color: var(--apple-text-primary);
+  color: var(--gfg-text-primary);
 }
 
-.apple-conflict-result-dock {
-  background: #191c24;
-  border-top: 1px solid var(--apple-border);
-  padding: 14px 20px;
+.app-conflict-result-dock {
+  background: #191c26;
+  border-top: 1px solid var(--gfg-border);
+  padding: 10px 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
-.apple-conflict-result-dock textarea {
+.app-conflict-result-dock textarea {
   width: 100%;
-  height: 140px;
-  background: rgba(10, 12, 16, 0.8);
-  border: 1px solid var(--apple-border);
-  border-radius: var(--apple-radius-md);
-  padding: 10px;
+  height: 120px;
+  background: rgba(10, 12, 16, 0.85);
+  border: 1px solid var(--gfg-border);
+  border-radius: var(--gfg-radius-md);
+  padding: 8px;
   color: #fff;
   font-family: var(--vscode-editor-font-family, monospace);
   font-size: 12px;
-  line-height: 1.45;
   resize: vertical;
-  outline: none;
 }
 
-.apple-conflict-result-dock textarea:focus {
-  border-color: var(--apple-blue);
-  box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.25);
-}
-
-/* =========================================================
-   Apple Bottom Bar
-   ========================================================= */
-.apple-bottom-bar {
+/* Bottom Status Bar */
+.app-bottom-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 28px;
-  background: rgba(18, 20, 26, 0.9);
-  backdrop-filter: blur(15px);
-  border-top: 1px solid var(--apple-border);
-  padding: 0 16px;
+  height: 26px;
+  min-height: 26px;
+  background: #111319;
+  border-top: 1px solid var(--gfg-border);
+  padding: 0 14px;
   font-size: 11px;
-  color: var(--apple-text-tertiary);
+  color: var(--gfg-text-tertiary);
+  flex-shrink: 0;
 }

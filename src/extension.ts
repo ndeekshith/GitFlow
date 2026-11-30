@@ -45,9 +45,11 @@ export function activate(context: vscode.ExtensionContext) {
             "webview",
             "assets",
           ),
+          vscode.Uri.joinPath(context.extensionUri, "media"),
         ],
       },
     );
+    panel.iconPath = vscode.Uri.joinPath(context.extensionUri, "media", "icon.svg");
     graph = new GraphPanel(
       panel,
       context.extensionUri,

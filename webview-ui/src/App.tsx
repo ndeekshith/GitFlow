@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CommitGraph } from "./components/CommitGraph";
 import { ConflictEditor } from "./components/ConflictEditor";
 import { FileIcon } from "./components/FileIcon";
@@ -112,6 +112,12 @@ export function App() {
   const [remoteExpanded, setRemoteExpanded] = useState(true);
   const [mergeExpanded, setMergeExpanded] = useState(false);
 
+  // Draggable panel widths
+  const [leftWidth, setLeftWidth] = useState(250);
+  const [rightWidth, setRightWidth] = useState(320);
+  const isDraggingLeft = useRef(false);
+  const isDraggingRight = useRef(false);
+
   const localBranches = data?.branches.filter((item) => !item.remote) ?? [];
   const remoteBranches = data?.branches.filter((item) => item.remote) ?? [];
   const currentBranch = data?.status.branch ?? "";
@@ -132,26 +138,48 @@ export function App() {
     void refresh();
   }, [refresh]);
 
+  // Handle panel resizing via drag
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (isDraggingLeft.current) {
+        setLeftWidth(Math.max(160, Math.min(480, e.clientX)));
+      } else if (isDraggingRight.current) {
+        const offsetFromRight = window.innerWidth - e.clientX;
+        setRightWidth(Math.max(200, Math.min(600, offsetFromRight)));
+      }
+    };
+
+    const handleMouseUp = () => {
+      isDraggingLeft.current = false;
+      isDraggingRight.current = false;
+      document.body.style.cursor = "default";
+      document.body.style.userSelect = "auto";
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, []);
+
   return (
     <>
-      {/* 1. Apple macOS Frosted Header */}
-      <header className="apple-top-bar">
-        <div className="apple-window-group">
-          {/* macOS 3 traffic lights */}
-          <div className="apple-traffic-lights">
-            <div className="apple-light close" />
-            <div className="apple-light minimize" />
-            <div className="apple-light maximize" />
-          </div>
-
-          <div className="apple-brand-title">
+      {/* 1. Header Bar (Clean, no 3 dots, Git icon) */}
+      <header className="app-top-bar">
+        <div className="app-brand-group">
+          <div className="app-brand-icon-box" title="GitFlow Graph">
             <Icon name="git" />
-            <span>GitFlow</span>
-            <span className="apple-brand-badge">Pro Graph</span>
           </div>
 
-          {/* Apple Segmented Repo Picker */}
-          <div className="apple-repo-picker" title="Switch Workspace Repository">
+          <div className="app-brand-title">
+            <span>GitFlow</span>
+            <span className="app-brand-badge">Graph</span>
+          </div>
+
+          {/* Repo Picker */}
+          <div className="app-repo-picker" title="Switch Workspace Repository">
             <Icon name="repo" />
             <select
               aria-label="Repository"
@@ -179,10 +207,10 @@ export function App() {
           </div>
         </div>
 
-        {/* Central Apple Segmented Control Toolbar */}
-        <div className="apple-segmented-toolbar">
+        {/* Central Segmented Toolbar */}
+        <div className="app-segmented-toolbar">
           <button
-            className="apple-segmented-btn"
+            className="app-segmented-btn"
             disabled={writing}
             onClick={refresh}
             title="Refresh repository"
@@ -192,7 +220,7 @@ export function App() {
           </button>
 
           <button
-            className="apple-segmented-btn"
+            className="app-segmented-btn"
             disabled={!data || disabled}
             onClick={() => void mutate({ action: "pull" })}
             title="Pull changes from remote"
@@ -202,7 +230,7 @@ export function App() {
           </button>
 
           <button
-            className="apple-segmented-btn"
+            className="app-segmented-btn"
             disabled={!data || disabled}
             onClick={() => void mutate({ action: "push" })}
             title="Push commits to remote"
@@ -212,7 +240,7 @@ export function App() {
           </button>
 
           <button
-            className="apple-segmented-btn"
+            className="app-segmented-btn"
             disabled={!data || disabled || !data.status.files.length}
             onClick={() => void mutate({ action: "stash" })}
             title="Stash working tree changes"
@@ -222,7 +250,7 @@ export function App() {
           </button>
 
           <button
-            className="apple-segmented-btn"
+            className="app-segmented-btn"
             disabled={!data || disabled}
             onClick={() => void mutate({ action: "stashPop" })}
             title="Pop latest stash"
@@ -232,7 +260,7 @@ export function App() {
           </button>
 
           <button
-            className={`apple-segmented-btn${data?.status.files.length ? " highlight" : ""}`}
+            className={`app-segmented-btn${data?.status.files.length ? " highlight" : ""}`}
             disabled={!data}
             onClick={() => setSelected("")}
             title="Working directory uncommitted changes"
@@ -242,7 +270,7 @@ export function App() {
           </button>
 
           <button
-            className="apple-segmented-btn"
+            className="app-segmented-btn"
             disabled={!repo}
             onClick={() => void terminal()}
             title="Open Integrated Terminal"
@@ -253,15 +281,15 @@ export function App() {
         </div>
 
         {/* Right Active Branch Capsule */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
           {(busy || writing) && (
-            <span style={{ fontSize: 11, color: "var(--apple-teal)" }}>
+            <span style={{ fontSize: 11, color: "var(--gfg-teal)" }}>
               {writing ? "Updating git…" : "Syncing…"}
             </span>
           )}
 
           {data?.status.branch && (
-            <div className="apple-branch-capsule" title="Current Active Branch">
+            <div className="app-branch-capsule" title="Current Active Branch">
               <Icon name="branch" />
               <select
                 aria-label="Active Branch"
@@ -293,36 +321,40 @@ export function App() {
       {error && (
         <div style={{
           padding: "8px 16px",
-          background: "var(--apple-red-soft)",
+          background: "var(--gfg-red-soft)",
           borderBottom: "1px solid rgba(255, 69, 58, 0.3)",
-          color: "var(--apple-red)",
+          color: "var(--gfg-red)",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           fontSize: 12,
         }}>
           <span>{error}</span>
-          <button className="apple-btn" onClick={dismiss} style={{ padding: "2px 8px", fontSize: 11 }}>
+          <button className="app-btn" onClick={dismiss} style={{ padding: "2px 8px", fontSize: 11 }}>
             Dismiss
           </button>
         </div>
       )}
 
       {!data && !busy && !error && (
-        <div style={{ padding: "60px", textAlign: "center", color: "var(--apple-text-secondary)" }}>
+        <div style={{ padding: "60px", textAlign: "center", color: "var(--gfg-text-secondary)" }}>
           <h3>Open a Git Repository</h3>
           <p>Open a folder containing a Git working tree to visualize branches and history.</p>
         </div>
       )}
 
       {data && (
-        <main className="apple-workspace-layout">
+        <main className="app-workspace-layout">
           {/* =========================================================
-              LEFT SIDEBAR: Apple Frosted Tree Navigation
+              LEFT SIDEBAR: Draggable Width
               ========================================================= */}
-          <aside className="apple-sidebar-left" aria-label="Branches & Remotes">
-            <div className="apple-sidebar-search">
-              <div className="apple-search-field">
+          <aside
+            className="app-sidebar-left"
+            style={{ width: leftWidth }}
+            aria-label="Branches & Remotes"
+          >
+            <div className="app-sidebar-search">
+              <div className="app-search-field">
                 <Icon name="search" />
                 <input
                   aria-label="Filter branches"
@@ -333,188 +365,197 @@ export function App() {
               </div>
             </div>
 
-            {/* Accordion 1: Local Branches */}
-            <div>
-              <div
-                className="apple-section-header"
-                onClick={() => setLocalExpanded(!localExpanded)}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <Icon name={localExpanded ? "chevronDown" : "chevronRight"} />
-                  <span>Branches</span>
+            {/* Branches List */}
+            <div style={{ overflowY: "auto", flex: 1 }}>
+              <div>
+                <div
+                  className="app-section-header"
+                  onClick={() => setLocalExpanded(!localExpanded)}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <Icon name={localExpanded ? "chevronDown" : "chevronRight"} />
+                    <span>Branches</span>
+                  </div>
+                  <span className="app-badge">{localBranches.length}</span>
                 </div>
-                <span className="apple-badge">{localBranches.length}</span>
+
+                {localExpanded && (
+                  <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                    {localBranches
+                      .filter((b) => !branchQuery || b.name.toLowerCase().includes(branchQuery.toLowerCase()))
+                      .map((branch) => {
+                        const isCurrent = data.status.branch === branch.name;
+                        return (
+                          <li
+                            key={branch.ref}
+                            className={`app-sidebar-item${isCurrent ? " current" : ""}`}
+                            draggable={!disabled}
+                            onDragStart={(e) => e.dataTransfer.setData("application/x-gitflow-branch", branch.name)}
+                            onDragOver={(e) => {
+                              if (!disabled && e.dataTransfer.types.includes("application/x-gitflow-branch")) {
+                                e.preventDefault();
+                              }
+                            }}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              const source = e.dataTransfer.getData("application/x-gitflow-branch");
+                              if (!disabled && source && source !== branch.name) {
+                                void mutate({ action: "merge", source, target: branch.name });
+                              }
+                            }}
+                          >
+                            <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, overflow: "hidden" }}>
+                              <Icon name="branch" />
+                              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                {branch.name}
+                              </span>
+                            </div>
+
+                            <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+                              {!isCurrent && (
+                                <button
+                                  className="app-btn"
+                                  style={{ padding: "2px 6px", fontSize: 10 }}
+                                  disabled={disabled}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void mutate({ action: "checkout", name: branch.name });
+                                  }}
+                                  title="Checkout branch"
+                                >
+                                  Checkout
+                                </button>
+                              )}
+                              {!isCurrent && (
+                                <button
+                                  className="app-btn danger"
+                                  style={{ padding: "2px 6px", fontSize: 10 }}
+                                  disabled={disabled}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void mutate({ action: "deleteBranch", name: branch.name });
+                                  }}
+                                  title="Delete branch"
+                                >
+                                  ✕
+                                </button>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                )}
               </div>
 
-              {localExpanded && (
-                <ul style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 260, overflowY: "auto" }}>
-                  {localBranches
-                    .filter((b) => !branchQuery || b.name.toLowerCase().includes(branchQuery.toLowerCase()))
-                    .map((branch) => {
-                      const isCurrent = data.status.branch === branch.name;
-                      return (
-                        <li
-                          key={branch.ref}
-                          className={`apple-sidebar-item${isCurrent ? " current" : ""}`}
-                          draggable={!disabled}
-                          onDragStart={(e) => e.dataTransfer.setData("application/x-gitflow-branch", branch.name)}
-                          onDragOver={(e) => {
-                            if (!disabled && e.dataTransfer.types.includes("application/x-gitflow-branch")) {
-                              e.preventDefault();
-                            }
-                          }}
-                          onDrop={(e) => {
-                            e.preventDefault();
-                            const source = e.dataTransfer.getData("application/x-gitflow-branch");
-                            if (!disabled && source && source !== branch.name) {
-                              void mutate({ action: "merge", source, target: branch.name });
-                            }
-                          }}
-                        >
-                          <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, overflow: "hidden" }}>
-                            <Icon name="branch" />
+              {/* Remotes List */}
+              <div>
+                <div
+                  className="app-section-header"
+                  onClick={() => setRemoteExpanded(!remoteExpanded)}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <Icon name={remoteExpanded ? "chevronDown" : "chevronRight"} />
+                    <span>Remotes</span>
+                  </div>
+                  <span className="app-badge">{remoteBranches.length}</span>
+                </div>
+
+                {remoteExpanded && (
+                  <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                    {remoteBranches
+                      .filter((b) => !branchQuery || b.name.toLowerCase().includes(branchQuery.toLowerCase()))
+                      .map((branch) => (
+                        <li key={branch.ref} className="app-sidebar-item" title={branch.ref}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <Icon name="remote" />
                             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                               {branch.name}
                             </span>
                           </div>
-
-                          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                            {!isCurrent && (
-                              <button
-                                className="apple-btn"
-                                style={{ padding: "2px 6px", fontSize: 10 }}
-                                disabled={disabled}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  void mutate({ action: "checkout", name: branch.name });
-                                }}
-                                title="Checkout branch"
-                              >
-                                Checkout
-                              </button>
-                            )}
-                            {!isCurrent && (
-                              <button
-                                className="apple-btn danger"
-                                style={{ padding: "2px 6px", fontSize: 10 }}
-                                disabled={disabled}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  void mutate({ action: "deleteBranch", name: branch.name });
-                                }}
-                                title="Delete branch"
-                              >
-                                ✕
-                              </button>
-                            )}
-                          </div>
                         </li>
-                      );
-                    })}
-                </ul>
-              )}
-            </div>
-
-            {/* Accordion 2: Remotes */}
-            <div>
-              <div
-                className="apple-section-header"
-                onClick={() => setRemoteExpanded(!remoteExpanded)}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <Icon name={remoteExpanded ? "chevronDown" : "chevronRight"} />
-                  <span>Remotes</span>
-                </div>
-                <span className="apple-badge">{remoteBranches.length}</span>
+                      ))}
+                  </ul>
+                )}
               </div>
 
-              {remoteExpanded && (
-                <ul style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 180, overflowY: "auto" }}>
-                  {remoteBranches
-                    .filter((b) => !branchQuery || b.name.toLowerCase().includes(branchQuery.toLowerCase()))
-                    .map((branch) => (
-                      <li key={branch.ref} className="apple-sidebar-item" title={branch.ref}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <Icon name="remote" />
-                          <span>{branch.name}</span>
-                        </div>
-                      </li>
-                    ))}
-                </ul>
-              )}
-            </div>
-
-            {/* Accordion 3: Merge Helper Tool */}
-            <div>
-              <div
-                className="apple-section-header"
-                onClick={() => setMergeExpanded(!mergeExpanded)}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <Icon name={mergeExpanded ? "chevronDown" : "chevronRight"} />
-                  <span>Merge Tool</span>
+              {/* Merge Tool Accordion */}
+              <div>
+                <div
+                  className="app-section-header"
+                  onClick={() => setMergeExpanded(!mergeExpanded)}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <Icon name={mergeExpanded ? "chevronDown" : "chevronRight"} />
+                    <span>Merge Tool</span>
+                  </div>
                 </div>
+
+                {mergeExpanded && (
+                  <div style={{ padding: "8px 12px", display: "flex", flexDirection: "column", gap: 6 }}>
+                    <select
+                      className="app-select-dark"
+                      style={{ width: "100%", maxWidth: "100%" }}
+                      value={mergeSource}
+                      onChange={(e) => setMergeSource(e.target.value)}
+                    >
+                      <option value="">Source Branch</option>
+                      {localBranches.map((item) => (
+                        <option key={item.ref} value={item.name}>{item.name}</option>
+                      ))}
+                    </select>
+
+                    <select
+                      className="app-select-dark"
+                      style={{ width: "100%", maxWidth: "100%" }}
+                      value={mergeTarget}
+                      onChange={(e) => setMergeTarget(e.target.value)}
+                    >
+                      <option value="">Target Branch</option>
+                      {localBranches.map((item) => (
+                        <option key={item.ref} value={item.name}>{item.name}</option>
+                      ))}
+                    </select>
+
+                    <button
+                      className="app-btn primary"
+                      style={{ marginTop: 4, width: "100%" }}
+                      disabled={disabled || !mergeSource || !mergeTarget || mergeSource === mergeTarget}
+                      onClick={() => void mutate({ action: "merge", source: mergeSource, target: mergeTarget })}
+                    >
+                      Merge Branches
+                    </button>
+                  </div>
+                )}
               </div>
-
-              {mergeExpanded && (
-                <div style={{ padding: "8px 14px", display: "flex", flexDirection: "column", gap: 6 }}>
-                  <select
-                    className="apple-search-field"
-                    style={{ padding: "4px 8px", fontSize: 11, color: "#fff" }}
-                    value={mergeSource}
-                    onChange={(e) => setMergeSource(e.target.value)}
-                  >
-                    <option value="">Source Branch</option>
-                    {localBranches.map((item) => (
-                      <option key={item.ref} value={item.name}>{item.name}</option>
-                    ))}
-                  </select>
-
-                  <select
-                    className="apple-search-field"
-                    style={{ padding: "4px 8px", fontSize: 11, color: "#fff" }}
-                    value={mergeTarget}
-                    onChange={(e) => setMergeTarget(e.target.value)}
-                  >
-                    <option value="">Target Branch</option>
-                    {localBranches.map((item) => (
-                      <option key={item.ref} value={item.name}>{item.name}</option>
-                    ))}
-                  </select>
-
-                  <button
-                    className="apple-btn primary"
-                    style={{ marginTop: 4 }}
-                    disabled={disabled || !mergeSource || !mergeTarget || mergeSource === mergeTarget}
-                    onClick={() => void mutate({ action: "merge", source: mergeSource, target: mergeTarget })}
-                  >
-                    Merge Branches
-                  </button>
-                </div>
-              )}
             </div>
           </aside>
 
+          {/* Left Draggable Resizer Handle */}
+          <div
+            className="app-resizer-handle"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              isDraggingLeft.current = true;
+              document.body.style.cursor = "col-resize";
+              document.body.style.userSelect = "none";
+            }}
+            title="Drag to resize branch sidebar"
+          />
+
           {/* =========================================================
-              CENTER AREA: Apple Smooth Graph + INLINE Commit Details
+              CENTER AREA: Commit Graph + INLINE Details
               ========================================================= */}
-          <section className="apple-center-graph" aria-label="Interactive Graph History">
+          <section className="app-center-graph" aria-label="Interactive Graph History">
             {/* Filter Subbar */}
-            <div className="apple-graph-subbar">
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ fontSize: 11, color: "var(--apple-text-tertiary)", fontWeight: 600 }}>AUTHOR:</span>
+            <div className="app-graph-subbar">
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <span style={{ fontSize: 11, color: "var(--gfg-text-tertiary)", fontWeight: 600 }}>AUTHOR:</span>
                 <select
-                  style={{
-                    background: "rgba(255, 255, 255, 0.08)",
-                    border: "1px solid var(--apple-border)",
-                    borderRadius: 6,
-                    padding: "3px 8px",
-                    color: "#fff",
-                    fontSize: 11,
-                    outline: "none",
-                  }}
+                  className="app-select-dark"
                   value={authorFilter}
                   onChange={(e) => setAuthorFilter(e.target.value)}
+                  aria-label="Filter by author"
                 >
                   <option value="">All Authors ({authors.length})</option>
                   {authors.map((a) => (
@@ -522,51 +563,51 @@ export function App() {
                   ))}
                 </select>
 
-                <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: 8 }}>
-                  <span style={{ fontSize: 11, color: "var(--apple-text-tertiary)" }}>Scale:</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: 4 }}>
+                  <span style={{ fontSize: 11, color: "var(--gfg-text-tertiary)" }}>Scale:</span>
                   <input
                     type="range"
                     min={80}
                     max={130}
                     value={scale}
                     onChange={(e) => setScale(Number(e.target.value))}
-                    style={{ width: 65, cursor: "pointer", accentColor: "var(--apple-blue)" }}
+                    style={{ width: 60, cursor: "pointer", accentColor: "var(--gfg-blue)" }}
                   />
                 </div>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--apple-text-secondary)", cursor: "pointer" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--gfg-text-secondary)", cursor: "pointer" }}>
                   <input
                     type="checkbox"
                     checked={showAuthor}
                     onChange={(e) => setShowAuthor(e.target.checked)}
-                    style={{ accentColor: "var(--apple-blue)" }}
+                    style={{ accentColor: "var(--gfg-blue)" }}
                   />
                   Author
                 </label>
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--apple-text-secondary)", cursor: "pointer" }}>
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--gfg-text-secondary)", cursor: "pointer" }}>
                   <input
                     type="checkbox"
                     checked={showDate}
                     onChange={(e) => setShowDate(e.target.checked)}
-                    style={{ accentColor: "var(--apple-blue)" }}
+                    style={{ accentColor: "var(--gfg-blue)" }}
                   />
                   Date
                 </label>
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--apple-text-secondary)", cursor: "pointer" }}>
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--gfg-text-secondary)", cursor: "pointer" }}>
                   <input
                     type="checkbox"
                     checked={showSha}
                     onChange={(e) => setShowSha(e.target.checked)}
-                    style={{ accentColor: "var(--apple-blue)" }}
+                    style={{ accentColor: "var(--gfg-blue)" }}
                   />
                   SHA
                 </label>
               </div>
             </div>
 
-            {/* Commit Graph with Inline Detail Card Rendered Inside */}
+            {/* Commit Graph */}
             <CommitGraph
               key={repo}
               data={data}
@@ -583,12 +624,12 @@ export function App() {
             />
 
             {data.nextOffset !== null && (
-              <div style={{ padding: "8px 16px", borderTop: "1px solid var(--apple-border)", textAlign: "center" }}>
+              <div style={{ padding: "6px 14px", borderTop: "1px solid var(--gfg-border)", textAlign: "center", flexShrink: 0 }}>
                 <button
-                  className="apple-btn"
+                  className="app-btn"
                   disabled={busy || paging}
                   onClick={more}
-                  style={{ fontSize: 11, padding: "4px 16px" }}
+                  style={{ fontSize: 11, padding: "3px 14px" }}
                 >
                   {paging ? "Loading…" : "Load More Commits"}
                 </button>
@@ -596,29 +637,45 @@ export function App() {
             )}
           </section>
 
+          {/* Right Draggable Resizer Handle */}
+          <div
+            className="app-resizer-handle"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              isDraggingRight.current = true;
+              document.body.style.cursor = "col-resize";
+              document.body.style.userSelect = "none";
+            }}
+            title="Drag to resize inspector sidebar"
+          />
+
           {/* =========================================================
-              RIGHT SIDEBAR: Staging & Working Changes Inspector
+              RIGHT SIDEBAR: Staging & Changes Inspector
               ========================================================= */}
-          <aside className="apple-sidebar-right" aria-label="Working Directory Changes">
-            <div className="apple-inspector-header">
+          <aside
+            className="app-sidebar-right"
+            style={{ width: rightWidth }}
+            aria-label="Working Directory Changes"
+          >
+            <div className="app-inspector-header">
               <span style={{ fontSize: 12, fontWeight: 700, color: "#fff", textTransform: "uppercase", letterSpacing: "0.04em" }}>
                 Working Tree ({data.status.files.length})
               </span>
             </div>
 
-            <div style={{ flex: 1, overflowY: "auto", padding: 14, display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ flex: 1, overflowY: "auto", padding: 12, display: "flex", flexDirection: "column", gap: 12 }}>
               {/* Working Tree Clean or Dirty Status */}
-              <div className="apple-card" style={{ borderLeft: "3px solid var(--apple-yellow)" }}>
+              <div className="app-card" style={{ borderLeft: "3px solid var(--gfg-yellow)" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-                  <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--apple-yellow)" }}>
+                  <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--gfg-yellow)" }}>
                     Uncommitted Changes
                   </span>
-                  <span className="apple-badge">{data.status.files.length}</span>
+                  <span className="app-badge">{data.status.files.length}</span>
                 </div>
-                <div style={{ fontSize: 11, color: "var(--apple-text-secondary)" }}>
+                <div style={{ fontSize: 11, color: "var(--gfg-text-secondary)" }}>
                   {data.status.files.length === 0
-                    ? "Working directory is clean. No uncommitted modifications."
-                    : `${data.status.files.length} file(s) modified or untracked.`}
+                    ? "Working directory clean."
+                    : `${data.status.files.length} file(s) modified.`}
                 </div>
               </div>
 
@@ -638,17 +695,17 @@ export function App() {
 
                 return (
                   <div key={group} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 11, fontWeight: 600, color: "var(--apple-text-tertiary)", textTransform: "uppercase" }}>
-                      <span>{staged ? "Staged for Commit" : "Changes"}</span>
-                      <span className="apple-badge">{files.length}</span>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 11, fontWeight: 600, color: "var(--gfg-text-tertiary)", textTransform: "uppercase" }}>
+                      <span>{staged ? "Staged" : "Unstaged"}</span>
+                      <span className="app-badge">{files.length}</span>
                     </div>
 
                     {!files.length ? (
-                      <div style={{ fontSize: 11, color: "var(--apple-text-tertiary)", padding: "4px 8px" }}>
+                      <div style={{ fontSize: 11, color: "var(--gfg-text-tertiary)", padding: "2px 6px" }}>
                         {staged ? "No files staged." : "No unstaged changes."}
                       </div>
                     ) : (
-                      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+                      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                         {files.map((file) => (
                           <li
                             key={file.path}
@@ -656,56 +713,58 @@ export function App() {
                               display: "flex",
                               alignItems: "center",
                               justifyContent: "space-between",
-                              padding: "5px 8px",
+                              padding: "4px 6px",
                               background: "rgba(255, 255, 255, 0.03)",
-                              borderRadius: "var(--apple-radius-sm)",
-                              border: "1px solid var(--apple-border-subtle)",
+                              borderRadius: "var(--gfg-radius-sm)",
+                              border: "1px solid var(--gfg-border-subtle)",
+                              gap: 6,
                             }}
                           >
-                            <div style={{ display: "flex", alignItems: "center", minWidth: 0, flex: 1, gap: 6 }}>
+                            <div style={{ display: "flex", alignItems: "center", minWidth: 0, flex: 1, gap: 5 }}>
                               <span style={{
                                 fontFamily: "monospace",
-                                fontSize: 10.5,
+                                fontSize: 10,
                                 fontWeight: 700,
-                                width: 16,
-                                height: 16,
+                                width: 15,
+                                height: 15,
                                 display: "inline-flex",
                                 alignItems: "center",
                                 justifyContent: "center",
                                 borderRadius: 3,
                                 background: file.kind === "conflict"
-                                  ? "var(--apple-yellow-soft)"
+                                  ? "var(--gfg-yellow-soft)"
                                   : staged
-                                  ? "var(--apple-green-soft)"
-                                  : "var(--apple-orange-soft)",
+                                  ? "var(--gfg-green-soft)"
+                                  : "var(--gfg-orange-soft)",
                                 color: file.kind === "conflict"
-                                  ? "var(--apple-yellow)"
+                                  ? "var(--gfg-yellow)"
                                   : staged
-                                  ? "var(--apple-green)"
-                                  : "var(--apple-orange)",
+                                  ? "var(--gfg-green)"
+                                  : "var(--gfg-orange)",
+                                flexShrink: 0,
                               }}>
                                 {file.kind === "conflict" ? "!" : file.worktree !== "." ? file.worktree : file.index}
                               </span>
                               <FileIcon filename={file.path} />
-                              <span style={{ fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={file.path}>
+                              <span style={{ fontSize: 11, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={file.path}>
                                 {file.path}
                               </span>
                             </div>
 
-                            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
                               {file.kind === "conflict" && (
                                 <button
-                                  className="apple-btn"
-                                  style={{ padding: "2px 8px", fontSize: 10, background: "var(--apple-yellow-soft)", color: "var(--apple-yellow)" }}
+                                  className="app-btn"
+                                  style={{ padding: "2px 6px", fontSize: 10, background: "var(--gfg-yellow-soft)", color: "var(--gfg-yellow)" }}
                                   disabled={disabled}
                                   onClick={() => setConflict(file.path)}
                                 >
-                                  Resolve (2-Panel)
+                                  Resolve
                                 </button>
                               )}
                               <button
-                                className="apple-btn"
-                                style={{ padding: "2px 8px", fontSize: 10 }}
+                                className="app-btn"
+                                style={{ padding: "2px 6px", fontSize: 10 }}
                                 disabled={disabled}
                                 onClick={() => mutate({ action: staged ? "unstage" : "stage", path: file.path })}
                               >
@@ -722,8 +781,8 @@ export function App() {
 
               {/* Commit Composer */}
               <form
-                className="apple-card"
-                style={{ display: "flex", flexDirection: "column", gap: 10 }}
+                className="app-card"
+                style={{ display: "flex", flexDirection: "column", gap: 8 }}
                 onSubmit={async (e) => {
                   e.preventDefault();
                   if (await mutate({ action: "commit", message, amend })) {
@@ -732,19 +791,19 @@ export function App() {
                   }
                 }}
               >
-                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--apple-text-secondary)", textTransform: "uppercase" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--gfg-text-secondary)", textTransform: "uppercase" }}>
                   Commit Changes
                 </div>
                 <textarea
-                  placeholder="Commit message (summary and description)…"
+                  placeholder="Commit message…"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   style={{
                     width: "100%",
-                    minHeight: 70,
+                    minHeight: 65,
                     background: "rgba(0, 0, 0, 0.3)",
-                    border: "1px solid var(--apple-border)",
-                    borderRadius: "var(--apple-radius-sm)",
+                    border: "1px solid var(--gfg-border)",
+                    borderRadius: "var(--gfg-radius-sm)",
                     padding: 8,
                     color: "#fff",
                     fontFamily: "inherit",
@@ -755,23 +814,23 @@ export function App() {
                 />
 
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--apple-text-secondary)", cursor: "pointer" }}>
+                  <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--gfg-text-secondary)", cursor: "pointer" }}>
                     <input
                       type="checkbox"
                       checked={amend}
                       disabled={!data.status.head}
                       onChange={(e) => setAmend(e.target.checked)}
-                      style={{ accentColor: "var(--apple-blue)" }}
+                      style={{ accentColor: "var(--gfg-blue)" }}
                     />
-                    Amend previous
+                    Amend
                   </label>
 
                   <button
                     type="submit"
-                    className="apple-btn primary"
+                    className="app-btn primary"
                     disabled={disabled || !message.trim() || (amend && !data.status.head)}
                   >
-                    {amend ? "Amend Commit" : "Commit Changes"}
+                    {amend ? "Amend" : "Commit"}
                   </button>
                 </div>
               </form>
@@ -791,8 +850,8 @@ export function App() {
         />
       )}
 
-      {/* Apple macOS Status Bar */}
-      <footer className="apple-bottom-bar" style={{ fontSize: `${zoom}%` }}>
+      {/* Status Bar */}
+      <footer className="app-bottom-bar" style={{ fontSize: `${zoom}%` }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <span>● Commits: {visibleCommits.length}</span>
           <span>● Branches: {localBranches.length}</span>
@@ -800,9 +859,9 @@ export function App() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-          <button className="apple-btn" style={{ padding: "1px 6px", fontSize: 10 }} onClick={() => setZoom((v) => Math.max(80, v - 10))}>-</button>
-          <button className="apple-btn" style={{ padding: "1px 6px", fontSize: 10 }} onClick={() => setZoom(100)}>{zoom}%</button>
-          <button className="apple-btn" style={{ padding: "1px 6px", fontSize: 10 }} onClick={() => setZoom((v) => Math.min(130, v + 10))}>+</button>
+          <button className="app-btn" style={{ padding: "1px 6px", fontSize: 10 }} onClick={() => setZoom((v) => Math.max(80, v - 10))}>-</button>
+          <button className="app-btn" style={{ padding: "1px 6px", fontSize: 10 }} onClick={() => setZoom(100)}>{zoom}%</button>
+          <button className="app-btn" style={{ padding: "1px 6px", fontSize: 10 }} onClick={() => setZoom((v) => Math.min(130, v + 10))}>+</button>
         </div>
       </footer>
     </>
