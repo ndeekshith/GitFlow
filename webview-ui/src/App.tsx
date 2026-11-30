@@ -5,32 +5,95 @@ import { FileIcon } from "./components/FileIcon";
 import { useStore } from "./store";
 
 function Icon({ name }: { name: IconName }) {
-  const path = {
-    git: "M15 6a3 3 0 1 0-2.83 2H9.83a3 3 0 1 0 0 2h2.34a3.001 3.001 0 0 0 2.83 2 3 3 0 1 0 0-6zM6 10a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm12-3a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm0 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2z",
-    refresh: "M4 4v5h5M20 20v-5h-5M20 9a8 8 0 0 0-14-3M4 15a8 8 0 0 0 14 3",
-    terminal: "M4 6h16v12H4zM8 10l2 2-2 2M12 14h4",
-    pull: "M12 4v12M8 12l4 4 4-4M5 20h14",
-    push: "M12 20V8M8 12l4-4 4 4M5 4h14",
-    stash: "M4 6h16M4 12h16M4 18h16",
-    branch:
-      "M7 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm0 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm10-8a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM9 8h6M7 10v4",
-    remote:
-      "M4 14a8 8 0 0 1 16 0M7 14a5 5 0 0 1 10 0M10 14a2 2 0 0 1 4 0M12 18h.01",
-    merge:
-      "M7 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm10 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm2-12c4 0 4 8 8 8M9 17c4 0 4-8 8-8",
-    history: "M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4M12 8v4l3 2",
-    details: "M6 4h12v16H6zM9 8h6M9 12h6M9 16h4",
-    checkout: "M13 5l7 7-7 7M20 12H4",
-    delete: "M6 7h12M9 7V5h6v2m-8 3v8m4-8v8m4-8v8M7 7l1 13h8l1-13",
-    resolve: "M5 12l4 4L19 6",
-    stage: "M5 12h14M12 5l7 7-7 7",
-    commit: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-4v4m0 10v4m9-9h-4M7 12H3",
-    repo: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zm0 0A2.5 2.5 0 0 0 6.5 22H20v-3",
-    search: "M21 21l-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0z",
-    chevronDown: "M6 9l6 6 6-6",
-    chevronRight: "M9 18l6-6-6-6",
-    plus: "M12 5v14M5 12h14",
-  }[name];
+  const renderIcon = () => {
+    switch (name) {
+      case "git":
+        return <path d="M15 6a3 3 0 1 0-2.83 2H9.83a3 3 0 1 0 0 2h2.34a3.001 3.001 0 0 0 2.83 2 3 3 0 1 0 0-6zM6 10a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm12-3a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm0 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2z" />;
+      case "refresh":
+        return <path d="M21 12a9 9 0 0 0-15.5-6.4L3 8m0-5v5h5M3 12a9 9 0 0 0 15.5 6.4L21 16m0 5v-5h-5" />;
+      case "pull":
+        return (
+          <>
+            <path d="M12 3v13" />
+            <path d="m6 11 6 6 6-6" />
+            <path d="M4 21h16" />
+          </>
+        );
+      case "push":
+        return (
+          <>
+            <path d="M12 17V4" />
+            <path d="m6 9 6-6 6 6" />
+            <path d="M4 21h16" />
+          </>
+        );
+      case "stash":
+        return (
+          <>
+            <path d="M21 8H3" />
+            <path d="M21 12H3" />
+            <path d="M21 16H3" />
+            <rect width="20" height="5" x="2" y="3" rx="1" />
+            <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+            <path d="M10 12h4" />
+          </>
+        );
+      case "stashPop":
+        return (
+          <>
+            <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+            <rect width="20" height="5" x="2" y="3" rx="1" />
+            <path d="m9 14 3-3 3 3" />
+            <path d="M12 11v6" />
+          </>
+        );
+      case "branch":
+        return (
+          <>
+            <line x1="6" x2="6" y1="3" y2="15" />
+            <circle cx="18" cy="6" r="3" />
+            <circle cx="6" cy="18" r="3" />
+            <path d="M18 9a9 9 0 0 1-9 9" />
+          </>
+        );
+      case "remote":
+        return (
+          <>
+            <circle cx="12" cy="12" r="10" />
+            <line x1="2" x2="22" y1="12" y2="12" />
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+          </>
+        );
+      case "terminal":
+        return (
+          <>
+            <polyline points="4 17 10 11 4 5" />
+            <line x1="12" x2="20" y1="19" y2="19" />
+          </>
+        );
+      case "commit":
+        return (
+          <>
+            <circle cx="12" cy="12" r="3.5" />
+            <line x1="3" x2="8.5" y1="12" y2="12" />
+            <line x1="15.5" x2="21" y1="12" y2="12" />
+          </>
+        );
+      case "repo":
+        return <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zm0 0A2.5 2.5 0 0 0 6.5 22H20v-3" />;
+      case "search":
+        return <path d="M21 21l-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0z" />;
+      case "chevronDown":
+        return <path d="M6 9l6 6 6-6" />;
+      case "chevronRight":
+        return <path d="M9 18l6-6-6-6" />;
+      case "plus":
+        return <path d="M12 5v14M5 12h14" />;
+      default:
+        return null;
+    }
+  };
+
   return (
     <svg
       style={{
@@ -43,12 +106,12 @@ function Icon({ name }: { name: IconName }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d={path} />
+      {renderIcon()}
     </svg>
   );
 }
@@ -60,6 +123,7 @@ type IconName =
   | "pull"
   | "push"
   | "stash"
+  | "stashPop"
   | "branch"
   | "remote"
   | "merge"
@@ -255,7 +319,7 @@ export function App() {
             onClick={() => void mutate({ action: "stashPop" })}
             title="Pop latest stash"
           >
-            <Icon name="stash" />
+            <Icon name="stashPop" />
             <span>Pop Stash</span>
           </button>
 
@@ -782,7 +846,16 @@ export function App() {
               {/* Commit Composer */}
               <form
                 className="app-card"
-                style={{ display: "flex", flexDirection: "column", gap: 8 }}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 10,
+                  background: "var(--vscode-sideBar-background, #252526)",
+                  border: "1px solid var(--vscode-panel-border, rgba(255, 255, 255, 0.12))",
+                  borderRadius: 8,
+                  padding: "12px",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
+                }}
                 onSubmit={async (e) => {
                   e.preventDefault();
                   if (await mutate({ action: "commit", message, amend })) {
@@ -791,46 +864,105 @@ export function App() {
                   }
                 }}
               >
-                <div style={{ fontSize: 11, fontWeight: 700, color: "var(--gfg-text-secondary)", textTransform: "uppercase" }}>
-                  Commit Changes
+                <div style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: "var(--vscode-foreground, #cccccc)",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <Icon name="commit" />
+                    Commit Changes
+                  </span>
+                  {data.status.files.some(f => f.worktree === "staged") && (
+                    <span style={{
+                      fontSize: 10,
+                      fontWeight: 600,
+                      padding: "1px 6px",
+                      borderRadius: 10,
+                      background: "rgba(48, 209, 88, 0.2)",
+                      color: "#30d158",
+                      border: "1px solid rgba(48, 209, 88, 0.4)",
+                    }}>
+                      {data.status.files.filter(f => f.worktree === "staged").length} staged
+                    </span>
+                  )}
                 </div>
-                <textarea
-                  placeholder="Commit message…"
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  style={{
-                    width: "100%",
-                    minHeight: 65,
-                    background: "rgba(0, 0, 0, 0.3)",
-                    border: "1px solid var(--gfg-border)",
-                    borderRadius: "var(--gfg-radius-sm)",
-                    padding: 8,
-                    color: "#fff",
-                    fontFamily: "inherit",
-                    fontSize: 12,
-                    resize: "vertical",
-                    outline: "none",
-                  }}
-                />
 
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--gfg-text-secondary)", cursor: "pointer" }}>
+                <div style={{ position: "relative" }}>
+                  <textarea
+                    placeholder="Type commit summary (Ctrl+Enter to commit)…"
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    onKeyDown={(e) => {
+                      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                        e.preventDefault();
+                        if (!disabled && message.trim()) {
+                          void mutate({ action: "commit", message, amend }).then((ok) => {
+                            if (ok) {
+                              setMessage("");
+                              setAmend(false);
+                            }
+                          });
+                        }
+                      }
+                    }}
+                    style={{
+                      width: "100%",
+                      minHeight: 74,
+                      background: "var(--vscode-input-background, #1e1e1e)",
+                      border: "1px solid var(--vscode-input-border, rgba(255, 255, 255, 0.15))",
+                      borderRadius: 6,
+                      padding: "8px 10px",
+                      color: "var(--vscode-input-foreground, #ffffff)",
+                      fontFamily: "var(--vscode-font-family, inherit)",
+                      fontSize: 12,
+                      lineHeight: 1.45,
+                      resize: "vertical",
+                      outline: "none",
+                      boxShadow: "inset 0 1px 3px rgba(0, 0, 0, 0.3)",
+                      transition: "border-color 0.15s ease",
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 2 }}>
+                  <label style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    fontSize: 11.5,
+                    color: "var(--vscode-descriptionForeground, #969696)",
+                    cursor: "pointer",
+                    userSelect: "none",
+                  }}>
                     <input
                       type="checkbox"
                       checked={amend}
                       disabled={!data.status.head}
                       onChange={(e) => setAmend(e.target.checked)}
-                      style={{ accentColor: "var(--gfg-blue)" }}
+                      style={{ accentColor: "var(--gfg-blue)", cursor: "pointer" }}
                     />
-                    Amend
+                    Amend previous
                   </label>
 
                   <button
                     type="submit"
                     className="app-btn primary"
                     disabled={disabled || !message.trim() || (amend && !data.status.head)}
+                    style={{
+                      padding: "5px 14px",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      borderRadius: 6,
+                      boxShadow: "0 2px 6px rgba(10, 132, 255, 0.3)",
+                    }}
                   >
-                    {amend ? "Amend" : "Commit"}
+                    {amend ? "Amend Commit" : "Commit"}
                   </button>
                 </div>
               </form>

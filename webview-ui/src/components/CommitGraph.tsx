@@ -69,39 +69,73 @@ export function CommitGraph({
 
   return (
     <>
-      {/* Apple / GitKraken WIP row */}
+      {/* GitKraken WIP row */}
       {wip && (
         <div
           className={`app-wip-banner${!selected ? " selected" : ""}`}
           onClick={() => select("")}
           title="Uncommitted changes in working tree"
+          style={{
+            background: !selected
+              ? "linear-gradient(90deg, rgba(0, 206, 201, 0.22) 0%, rgba(0, 206, 201, 0.1) 100%)"
+              : "linear-gradient(90deg, rgba(0, 206, 201, 0.12) 0%, transparent 100%)",
+            borderBottom: "1px solid rgba(0, 206, 201, 0.3)",
+          }}
         >
+          <div style={{ width: 140, flexShrink: 0, paddingRight: 8, display: "flex", alignItems: "center", justifyContent: "flex-end" }}>
+            <span style={{
+              fontSize: 10,
+              fontWeight: 700,
+              padding: "2px 8px",
+              borderRadius: 4,
+              background: "rgba(0, 206, 201, 0.25)",
+              color: "#00cec9",
+              border: "1px solid rgba(0, 206, 201, 0.5)",
+              letterSpacing: "0.03em",
+            }}>
+              // WIP
+            </span>
+          </div>
+          <div style={{ width: svgTotalWidth, flexShrink: 0, display: "flex", alignItems: "center", paddingLeft: 12 }}>
+            <div style={{
+              width: 14,
+              height: 14,
+              borderRadius: "50%",
+              border: "2px dashed #00cec9",
+              display: "inline-block",
+            }} />
+          </div>
           <div style={{
-            width: 14,
-            height: 14,
-            borderRadius: "50%",
-            border: "2px dashed #ffd60a",
-            marginRight: 10,
-            display: "inline-block",
-          }} />
-          <span style={{ fontWeight: 600, fontSize: 12 }}>
-            Working Directory
-          </span>
-          <span style={{
-            marginLeft: 8,
-            fontSize: 10.5,
-            padding: "2px 8px",
-            background: "rgba(255, 214, 10, 0.2)",
-            borderRadius: 12,
-            fontWeight: 600,
+            flex: 1,
+            minWidth: 0,
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            paddingLeft: 8,
+            borderLeft: "2px solid #00cec9",
+            marginLeft: 4,
           }}>
-            {data.status.files.length} changed file{data.status.files.length === 1 ? "" : "s"}
-          </span>
+            <span style={{ fontWeight: 600, fontSize: 12, color: "#00cec9" }}>
+              Working Directory
+            </span>
+            <span style={{
+              fontSize: 10.5,
+              padding: "2px 8px",
+              background: "rgba(0, 206, 201, 0.18)",
+              borderRadius: 12,
+              fontWeight: 600,
+              color: "#e2e8f0",
+              border: "1px solid rgba(0, 206, 201, 0.3)",
+            }}>
+              ✏️ {data.status.files.length} changed file{data.status.files.length === 1 ? "" : "s"}
+            </span>
+          </div>
         </div>
       )}
 
-      {/* Column Headers */}
+      {/* Column Headers: BRANCH / TAG | GRAPH | COMMIT MESSAGE | AUTHOR | DATE | SHA */}
       <div className="app-graph-header">
+        <span style={{ width: 140, flexShrink: 0, paddingLeft: 12 }}>Branch / Tag</span>
         <span style={{ width: svgTotalWidth, flexShrink: 0 }}>Graph</span>
         <span style={{ flex: 1, minWidth: 160, paddingLeft: 8 }}>Commit Message</span>
         {showAuthor && <span style={{ width: 140, flexShrink: 0 }}>Author</span>}
@@ -120,14 +154,61 @@ export function CommitGraph({
 
             return (
               <div key={commit.sha} style={{ display: "flex", flexDirection: "column" }}>
-                {/* Commit Row button */}
+                {/* Commit Row button with subtle lane tint */}
                 <button
                   type="button"
                   className={`app-commit-row${isSelected ? " selected" : ""}`}
                   onClick={() => select(isSelected ? "" : commit.sha)}
                   title={`${commit.sha}\n${commit.subject}\nAuthor: ${commit.author}`}
-                  style={{ height: rowHeight }}
+                  style={{
+                    height: rowHeight,
+                    background: isSelected
+                      ? `${nodeColor}28`
+                      : `linear-gradient(90deg, ${nodeColor}0d 0%, ${nodeColor}05 140px, transparent 350px)`,
+                  }}
                 >
+                  {/* BRANCH / TAG Column (GitKraken style on the left) */}
+                  <div style={{
+                    width: 140,
+                    flexShrink: 0,
+                    paddingRight: 8,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "flex-end",
+                    gap: 4,
+                    overflow: "hidden",
+                  }}>
+                    {isHead && (
+                      <span className="app-pill head" style={{ fontSize: 9.5 }}>
+                        HEAD
+                      </span>
+                    )}
+                    {branchList?.map((branch) => (
+                      <span
+                        key={branch.ref}
+                        className={`app-pill ${branch.remote ? "remote" : "branch"}`}
+                        title={branch.ref}
+                        style={{
+                          fontSize: 10,
+                          maxWidth: 120,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          background: `${nodeColor}22`,
+                          color: nodeColor,
+                          border: `1px solid ${nodeColor}66`,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
+                        <span style={{ fontSize: 9 }}>⎇</span>
+                        {branch.remote ? "origin/" : ""}
+                        {branch.name}
+                      </span>
+                    ))}
+                  </div>
+
                   <svg
                     aria-hidden="true"
                     width={svgTotalWidth}
@@ -222,25 +303,17 @@ export function CommitGraph({
                     )}
                   </svg>
 
-                  {/* Badges + Commit subject */}
-                  <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 8, paddingLeft: 8 }}>
-                    {(isHead || (branchList && branchList.length > 0)) && (
-                      <div style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
-                        {isHead && (
-                          <span className="app-pill head">HEAD</span>
-                        )}
-                        {branchList?.map((branch) => (
-                          <span
-                            key={branch.ref}
-                            className={`app-pill ${branch.remote ? "remote" : "branch"}`}
-                            title={branch.ref}
-                          >
-                            {branch.remote ? "origin/" : ""}
-                            {branch.name}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                  {/* Commit message with colored lane border like GitKraken */}
+                  <div style={{
+                    flex: 1,
+                    minWidth: 0,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    paddingLeft: 8,
+                    borderLeft: `2px solid ${nodeColor}88`,
+                    marginLeft: 4,
+                  }}>
                     <span style={{
                       flex: 1,
                       minWidth: 0,
@@ -249,7 +322,7 @@ export function CommitGraph({
                       whiteSpace: "nowrap",
                       fontWeight: 500,
                       fontSize: 12,
-                      color: "#f0f3f8",
+                      color: "var(--vscode-editor-foreground, #cccccc)",
                     }}>
                       {commit.subject}
                     </span>

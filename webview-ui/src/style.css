@@ -3,25 +3,26 @@
    ========================================================= */
 
 :root {
-  --gfg-bg-base: #14171f;
-  --gfg-bg-translucent: rgba(20, 23, 31, 0.85);
-  --gfg-bg-panel: #1a1e29;
-  --gfg-bg-card: #222736;
-  --gfg-bg-card-hover: #2a3144;
-  --gfg-bg-input: #10131a;
+  /* Inherit VS Code native theme variables with dark fallback (#1e1e1e / #252526) */
+  --gfg-bg-base: var(--vscode-editor-background, #1e1e1e);
+  --gfg-bg-translucent: var(--vscode-sideBar-background, #252526);
+  --gfg-bg-panel: var(--vscode-sideBar-background, #252526);
+  --gfg-bg-card: var(--vscode-list-hoverBackground, #2a2d2e);
+  --gfg-bg-card-hover: var(--vscode-list-activeSelectionBackground, #37373d);
+  --gfg-bg-input: var(--vscode-input-background, #3c3c3c);
 
   /* Borders & Shadows */
-  --gfg-border: rgba(255, 255, 255, 0.08);
-  --gfg-border-subtle: rgba(255, 255, 255, 0.04);
-  --gfg-border-focus: #0a84ff;
+  --gfg-border: var(--vscode-panel-border, rgba(255, 255, 255, 0.08));
+  --gfg-border-subtle: var(--vscode-tree-indentGuidesStroke, rgba(255, 255, 255, 0.04));
+  --gfg-border-focus: var(--vscode-focusBorder, #007fd4);
   --gfg-shadow-subtle: 0 2px 8px rgba(0, 0, 0, 0.35);
   --gfg-shadow-card: 0 4px 16px rgba(0, 0, 0, 0.45);
   --gfg-shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.1);
 
   /* Typography Colors */
-  --gfg-text-primary: #f0f3f8;
-  --gfg-text-secondary: #9aa5b8;
-  --gfg-text-tertiary: #657185;
+  --gfg-text-primary: var(--vscode-foreground, #cccccc);
+  --gfg-text-secondary: var(--vscode-descriptionForeground, #969696);
+  --gfg-text-tertiary: var(--vscode-disabledForeground, #6e6e6e);
   --gfg-text-white: #ffffff;
 
   /* System Accent Colors */
@@ -41,13 +42,13 @@
   --gfg-purple-soft: rgba(191, 90, 242, 0.16);
 
   /* UI Metrics & Radius */
-  --gfg-radius-sm: 5px;
-  --gfg-radius-md: 8px;
-  --gfg-radius-lg: 12px;
+  --gfg-radius-sm: 4px;
+  --gfg-radius-md: 6px;
+  --gfg-radius-lg: 8px;
   --gfg-radius-full: 9999px;
 
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 13px;
+  font-family: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif);
+  font-size: var(--vscode-font-size, 13px);
   letter-spacing: -0.01em;
   color: var(--gfg-text-primary);
   background-color: var(--gfg-bg-base);
@@ -87,15 +88,15 @@ button {
 }
 
 select, option, input, textarea {
-  background-color: #1a1e29;
-  color: #f0f3f8;
-  border-color: rgba(255, 255, 255, 0.1);
+  background-color: var(--vscode-input-background, #3c3c3c);
+  color: var(--vscode-input-foreground, #cccccc);
+  border-color: var(--vscode-input-border, rgba(255, 255, 255, 0.1));
   font-family: inherit;
 }
 
 select option {
-  background-color: #1a1e29 !important;
-  color: #f0f3f8 !important;
+  background-color: var(--vscode-dropdown-background, #252526) !important;
+  color: var(--vscode-dropdown-foreground, #cccccc) !important;
   padding: 6px 10px;
 }
 
@@ -454,7 +455,7 @@ select:focus, input:focus, textarea:focus {
   align-items: center;
   justify-content: space-between;
   padding: 6px 12px;
-  background: rgba(22, 25, 33, 0.9);
+  background: var(--vscode-editor-background, #1e1e1e);
   border-bottom: 1px solid var(--gfg-border);
   flex-wrap: wrap;
   gap: 8px;
@@ -463,8 +464,8 @@ select:focus, input:focus, textarea:focus {
 
 /* Dark Styled Select Dropdown (Author Filter) */
 .app-select-dark {
-  background-color: #1a1e29 !important;
-  color: #f0f3f8 !important;
+  background-color: var(--vscode-dropdown-background, #252526) !important;
+  color: var(--vscode-dropdown-foreground, #cccccc) !important;
   border: 1px solid var(--gfg-border) !important;
   border-radius: var(--gfg-radius-md);
   padding: 3px 8px;
@@ -475,8 +476,8 @@ select:focus, input:focus, textarea:focus {
 }
 
 .app-select-dark option {
-  background-color: #1a1e29 !important;
-  color: #f0f3f8 !important;
+  background-color: var(--vscode-dropdown-background, #252526) !important;
+  color: var(--vscode-dropdown-foreground, #cccccc) !important;
 }
 
 .app-graph-header {
@@ -484,7 +485,7 @@ select:focus, input:focus, textarea:focus {
   align-items: center;
   height: 28px;
   padding: 0 12px;
-  background: #12141a;
+  background: var(--vscode-sideBarSectionHeader-background, #1a1a1a);
   border-bottom: 1px solid var(--gfg-border);
   font-size: 10px;
   font-weight: 600;
@@ -550,8 +551,8 @@ select:focus, input:focus, textarea:focus {
 /* Inline Commit Details Card */
 .app-inline-details-card {
   margin: 6px 12px 12px 12px;
-  background: #181b24;
-  border: 1px solid rgba(10, 132, 255, 0.35);
+  background: var(--vscode-editorWidget-background, #252526);
+  border: 1px solid var(--vscode-editorWidget-border, rgba(10, 132, 255, 0.35));
   border-radius: var(--gfg-radius-lg);
   box-shadow: var(--gfg-shadow-card);
   overflow: hidden;
@@ -562,7 +563,7 @@ select:focus, input:focus, textarea:focus {
   align-items: center;
   justify-content: space-between;
   padding: 8px 14px;
-  background: rgba(10, 132, 255, 0.08);
+  background: var(--vscode-editorWidget-headerBackground, rgba(10, 132, 255, 0.08));
   border-bottom: 1px solid var(--gfg-border);
   flex-wrap: wrap;
   gap: 8px;
@@ -625,7 +626,7 @@ select:focus, input:focus, textarea:focus {
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
-  background: rgba(22, 25, 33, 0.9);
+  background: var(--vscode-sideBar-background, #252526);
   border-bottom: 1px solid var(--gfg-border);
   flex-shrink: 0;
 }
@@ -755,10 +756,10 @@ select:focus, input:focus, textarea:focus {
   justify-content: space-between;
   height: 26px;
   min-height: 26px;
-  background: #111319;
+  background: var(--vscode-statusBar-background, #1e1e1e);
   border-top: 1px solid var(--gfg-border);
   padding: 0 14px;
   font-size: 11px;
-  color: var(--gfg-text-tertiary);
+  color: var(--vscode-statusBar-foreground, var(--gfg-text-tertiary));
   flex-shrink: 0;
 }

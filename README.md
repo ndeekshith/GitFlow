@@ -1,5 +1,7 @@
 # GitFlow Graph
 
+**Using VS Code?** Check out the extension: open the Extensions view, search for `gitflow-graph.gitflow-graph`, and install **GitFlow Graph**.
+
 A visual Git graph and repository management extension for VS Code and Google Antigravity, featuring an interactive commit graph, two-panel visual merge conflict editor, and GitHub-style diff viewer.
 
 ## Features
