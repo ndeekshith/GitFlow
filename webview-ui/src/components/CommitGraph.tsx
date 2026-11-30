@@ -1,16 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Snapshot } from "../../../src/shared/messages";
 import { layout } from "../graph/layout";
+import { CommitDetails } from "./CommitDetails";
 
-const colors = [
-  "var(--vscode-charts-blue)",
-  "var(--vscode-charts-orange)",
-  "var(--vscode-charts-green)",
-  "var(--vscode-charts-purple)",
-  "var(--vscode-charts-yellow)",
-  "var(--vscode-charts-red)",
+// Apple-inspired refined, vibrant graph colors
+const APPLE_GRAPH_COLORS = [
+  "#0a84ff", // Apple Blue
+  "#30d158", // Apple Green
+  "#ff9f0a", // Apple Orange
+  "#bf5af2", // Apple Purple
+  "#64d2ff", // Apple Teal
+  "#ffd60a", // Apple Yellow
+  "#ff375f", // Apple Pink
+  "#5e5ce6", // Apple Indigo
+  "#ff453a", // Apple Red
+  "#34c759", // Mint / Green
 ];
-const color = (lane: number) => colors[lane % colors.length];
+
+const color = (lane: number) => APPLE_GRAPH_COLORS[lane % APPLE_GRAPH_COLORS.length];
 
 export function CommitGraph({
   data,
@@ -22,6 +29,8 @@ export function CommitGraph({
   showDate,
   showSha,
   scale,
+  repo,
+  mutate,
 }: {
   data: Snapshot;
   commits?: Snapshot["commits"];
@@ -32,15 +41,20 @@ export function CommitGraph({
   showDate: boolean;
   showSha: boolean;
   scale: number;
+  repo: string;
+  mutate: (m: any) => Promise<boolean>;
 }) {
-  const rowHeight = Math.max(30, Math.round(38 * (scale / 100)));
-  const laneWidth = Math.max(12, Math.round(14 * (scale / 100)));
-  const x = (lane: number) => 8 + lane * laneWidth;
+  const rowHeight = Math.max(30, Math.round(36 * (scale / 100)));
+  const laneWidth = Math.max(14, Math.round(18 * (scale / 100)));
+  const cy = Math.round(rowHeight / 2);
+  const x = (lane: number) => 12 + lane * laneWidth;
+
   const viewport = useRef<HTMLDivElement>(null);
-  const [top, setTop] = useState(0);
-  const [height, setHeight] = useState(320);
   const source = commits ?? data.commits;
   const { rows, width } = useMemo(() => layout(source), [source]);
+
+  const [newBranchInput, setNewBranchInput] = useState("");
+
   const labels = useMemo(() => {
     const bySha = new Map<string, typeof data.branches>();
     for (const branch of data.branches) {
@@ -50,124 +64,290 @@ export function CommitGraph({
     }
     return bySha;
   }, [data.branches]);
-  useEffect(() => {
-    const element = viewport.current;
-    if (!element) return;
-    const observer = new ResizeObserver(() => setHeight(element.clientHeight));
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  const first = Math.max(
-    0,
-    Math.min(rows.length - 1, Math.floor(top / rowHeight) - 8),
-  );
-  const end = Math.min(rows.length, first + Math.ceil(height / rowHeight) + 17);
+
+  const svgTotalWidth = Math.max(width * laneWidth + 18, 55);
+
   return (
     <>
+      {/* Apple / GitKraken WIP row */}
       {wip && (
-        <button
-          className="wip"
-          aria-pressed={!selected}
+        <div
+          className={`apple-wip-banner${!selected ? " selected" : ""}`}
           onClick={() => select("")}
+          title="Uncommitted changes in working tree"
         >
-          ◉ WIP — Working tree
-        </button>
+          <div style={{
+            width: 14,
+            height: 14,
+            borderRadius: "50%",
+            border: "2px dashed #ffd60a",
+            marginRight: 10,
+            display: "inline-block",
+          }} />
+          <span style={{ fontWeight: 600, fontSize: 12 }}>
+            Working Directory
+          </span>
+          <span style={{
+            marginLeft: 8,
+            fontSize: 10.5,
+            padding: "2px 8px",
+            background: "rgba(255, 214, 10, 0.2)",
+            borderRadius: 12,
+            fontWeight: 600,
+          }}>
+            {data.status.files.length} changed file{data.status.files.length === 1 ? "" : "s"}
+          </span>
+        </div>
       )}
-      <div className="graphHeader">
-        <span style={{ width: width * laneWidth + 2, flexShrink: 0 }}>
-          Graph
-        </span>
-        <span className="graphSubject">Description</span>
-        {showAuthor && <span className="graphAuthor">Author</span>}
-        {showDate && <span className="graphDate">Date</span>}
-        {showSha && <span className="graphHash">Commit</span>}
+
+      {/* Column Headers */}
+      <div className="apple-graph-header">
+        <span style={{ width: svgTotalWidth, flexShrink: 0 }}>Graph</span>
+        <span style={{ flex: 1, minWidth: 160, paddingLeft: 8 }}>Commit Message</span>
+        {showAuthor && <span style={{ width: 140, flexShrink: 0 }}>Author</span>}
+        {showDate && <span style={{ width: 110, flexShrink: 0 }}>Date</span>}
+        {showSha && <span style={{ width: 75, flexShrink: 0, textAlign: "right", paddingRight: 8 }}>SHA</span>}
       </div>
-      <div
-        className="graphViewport"
-        ref={viewport}
-        onScroll={(event) => {
-          setTop(event.currentTarget.scrollTop);
-        }}
-      >
-        <div style={{ height: rows.length * rowHeight }}>
-          <div style={{ paddingTop: first * rowHeight }}>
-            {source.slice(first, end).map((commit, visible) => {
-              const row = rows[first + visible];
-              const head = data.status.head === commit.sha;
-              return (
+
+      <div className="apple-graph-scroll-area" ref={viewport}>
+        <div>
+          {source.map((commit, index) => {
+            const row = rows[index];
+            const isHead = data.status.head === commit.sha;
+            const isSelected = selected === commit.sha;
+            const branchList = labels.get(commit.sha);
+            const nodeColor = color(row.lane);
+
+            return (
+              <div key={commit.sha} style={{ display: "flex", flexDirection: "column" }}>
+                {/* Commit Row button */}
                 <button
-                  className="graphRow"
-                  aria-pressed={selected === commit.sha}
-                  key={commit.sha}
-                  onClick={() => select(commit.sha)}
-                  title={commit.subject}
+                  type="button"
+                  className={`apple-commit-row${isSelected ? " selected" : ""}`}
+                  onClick={() => select(isSelected ? "" : commit.sha)}
+                  title={`${commit.sha}\n${commit.subject}\nAuthor: ${commit.author}`}
+                  style={{ height: rowHeight }}
                 >
                   <svg
                     aria-hidden="true"
-                    width={width * laneWidth + 2}
+                    width={svgTotalWidth}
                     height={rowHeight}
+                    style={{ flexShrink: 0, display: "block" }}
                   >
+                    {/* Incoming line */}
                     {row.incoming && (
-                      <path
-                        d={`M${x(row.lane)} 0V16`}
-                        stroke={color(row.lane)}
+                      <line
+                        x1={x(row.lane)}
+                        y1={0}
+                        x2={x(row.lane)}
+                        y2={cy}
+                        stroke={nodeColor}
+                        strokeWidth={2.5}
                       />
                     )}
-                    {row.edges.map(({ from, to, color: edgeColor }, edge) => {
-                      const start = x(from);
-                      const finish = x(to);
-                      const path =
-                        from === row.lane
-                          ? `M${start} 16 C${start} 26 ${finish} 22 ${finish} 32`
-                          : `M${start} 0 V32`;
+
+                    {/* Edge connections */}
+                    {row.edges.map(({ from, to, color: edgeColor }, edgeIndex) => {
+                      const startX = x(from);
+                      const finishX = x(to);
+                      const strokeC = color(edgeColor);
+
+                      if (from === row.lane) {
+                        if (startX === finishX) {
+                          return (
+                            <line
+                              key={edgeIndex}
+                              x1={startX}
+                              y1={cy}
+                              x2={finishX}
+                              y2={rowHeight}
+                              stroke={strokeC}
+                              strokeWidth={2.5}
+                            />
+                          );
+                        }
+                        const pathData = `M ${startX} ${cy} C ${startX} ${cy + 12}, ${finishX} ${cy - 2}, ${finishX} ${rowHeight}`;
+                        return (
+                          <path
+                            key={edgeIndex}
+                            d={pathData}
+                            fill="none"
+                            stroke={strokeC}
+                            strokeWidth={2.5}
+                            strokeLinecap="round"
+                          />
+                        );
+                      }
+
                       return (
-                        <path
-                          key={edge}
-                          d={path}
-                          fill="none"
-                          stroke={color(edgeColor)}
+                        <line
+                          key={edgeIndex}
+                          x1={startX}
+                          y1={0}
+                          x2={finishX}
+                          y2={rowHeight}
+                          stroke={strokeC}
                           strokeWidth={2}
+                          opacity={0.8}
                         />
                       );
                     })}
+
+                    {/* Glow ring for HEAD or Selected commit */}
+                    {(isHead || isSelected) && (
+                      <circle
+                        cx={x(row.lane)}
+                        cy={cy}
+                        r={8}
+                        fill="none"
+                        stroke={isHead ? "#64d2ff" : "#0a84ff"}
+                        strokeWidth={1.5}
+                        strokeOpacity={0.8}
+                      />
+                    )}
+
+                    {/* Commit node dot */}
                     <circle
                       cx={x(row.lane)}
-                      cy={16}
-                      r={head ? 5 : 4}
-                      fill={color(row.lane)}
+                      cy={cy}
+                      r={isHead ? 5.5 : 4.5}
+                      fill={isSelected ? "#ffffff" : nodeColor}
+                      stroke="#16181d"
+                      strokeWidth={1.5}
                     />
+
+                    {/* Core dot for HEAD */}
+                    {isHead && (
+                      <circle cx={x(row.lane)} cy={cy} r={2} fill="#16181d" />
+                    )}
                   </svg>
-                  <span className="graphSubject graphDescription">
-                    <span className="graphBadges">
-                      {head && <span className="graphPill">HEAD</span>}
-                      {labels.get(commit.sha)?.map((branch) => (
-                        <span
-                          className="graphPill"
-                          title={branch.ref}
-                          key={branch.ref}
-                        >
-                          {branch.remote ? "↗ " : ""}
-                          {branch.name}
-                        </span>
-                      ))}
+
+                  {/* Badges + Commit subject */}
+                  <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 8, paddingLeft: 8 }}>
+                    {(isHead || (branchList && branchList.length > 0)) && (
+                      <div style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+                        {isHead && (
+                          <span className="apple-pill head">HEAD</span>
+                        )}
+                        {branchList?.map((branch) => (
+                          <span
+                            key={branch.ref}
+                            className={`apple-pill ${branch.remote ? "remote" : "branch"}`}
+                            title={branch.ref}
+                          >
+                            {branch.remote ? "origin/" : ""}
+                            {branch.name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <span style={{
+                      flex: 1,
+                      minWidth: 0,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      fontWeight: 500,
+                      fontSize: 12,
+                    }}>
+                      {commit.subject}
                     </span>
-                    <span className="graphMessage">{commit.subject}</span>
-                  </span>
+                  </div>
+
                   {showAuthor && (
-                    <span className="graphAuthor">{commit.author}</span>
+                    <span style={{ width: 140, flexShrink: 0, fontSize: 11.5, color: "var(--apple-text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {commit.author}
+                    </span>
                   )}
                   {showDate && (
-                    <time className="graphDate" dateTime={commit.date}>
+                    <span style={{ width: 110, flexShrink: 0, fontSize: 11, color: "var(--apple-text-tertiary)" }}>
                       {commit.date.slice(0, 10)}
-                    </time>
+                    </span>
                   )}
                   {showSha && (
-                    <code className="graphHash">{commit.sha.slice(0, 8)}</code>
+                    <code style={{ width: 75, flexShrink: 0, fontFamily: "monospace", fontSize: 11, color: "var(--apple-teal)", textAlign: "right", paddingRight: 8 }}>
+                      {commit.sha.slice(0, 7)}
+                    </code>
                   )}
                 </button>
-              );
-            })}
-          </div>
+
+                {/* INLINE COMMIT DETAILS IN GRAPH ITSELF */}
+                {isSelected && (
+                  <div className="apple-inline-details-card">
+                    <div className="apple-inline-details-header">
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <span style={{ fontSize: 12, fontWeight: 700, color: "#fff" }}>
+                          Commit Details
+                        </span>
+                        <code style={{
+                          fontSize: 11,
+                          fontFamily: "monospace",
+                          background: "rgba(100, 210, 255, 0.15)",
+                          color: "var(--apple-teal)",
+                          padding: "2px 8px",
+                          borderRadius: 6,
+                          border: "1px solid rgba(100, 210, 255, 0.3)",
+                        }}>
+                          {commit.sha}
+                        </code>
+                      </div>
+
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <form
+                          style={{ display: "flex", gap: 6 }}
+                          onSubmit={async (e) => {
+                            e.preventDefault();
+                            if (newBranchInput.trim()) {
+                              if (await mutate({ action: "branch", name: newBranchInput.trim(), sha: commit.sha })) {
+                                setNewBranchInput("");
+                              }
+                            }
+                          }}
+                        >
+                          <input
+                            placeholder="Create branch at this commit…"
+                            value={newBranchInput}
+                            onChange={(e) => setNewBranchInput(e.target.value)}
+                            style={{
+                              background: "rgba(0, 0, 0, 0.3)",
+                              border: "1px solid var(--apple-border)",
+                              borderRadius: 6,
+                              padding: "3px 8px",
+                              color: "#fff",
+                              fontSize: 11,
+                              outline: "none",
+                              width: 190,
+                            }}
+                          />
+                          <button
+                            type="submit"
+                            className="apple-btn"
+                            disabled={!newBranchInput.trim()}
+                            style={{ padding: "3px 8px", fontSize: 11 }}
+                          >
+                            + Branch
+                          </button>
+                        </form>
+
+                        <button
+                          type="button"
+                          className="apple-btn"
+                          style={{ padding: "3px 8px", fontSize: 11 }}
+                          onClick={() => select("")}
+                        >
+                          ✕ Close
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="apple-inline-details-body">
+                      <CommitDetails repo={repo} sha={commit.sha} mutate={mutate} />
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </>

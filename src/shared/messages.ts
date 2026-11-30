@@ -68,6 +68,11 @@ export type Mutation =
   | { action: "commit"; message: string; amend: boolean }
   | { action: "branch"; name: string; sha: string }
   | { action: "checkout" | "deleteBranch"; name: string }
+  | { action: "checkoutCommit"; sha: string }
+  | { action: "tag"; name: string; sha: string }
+  | { action: "stash"; message?: string }
+  | { action: "stashPop" }
+  | { action: "revert"; sha: string }
   | { action: "push" | "pull" }
   | { action: "merge"; source: string; target: string }
   | { action: "resolve"; path: string; content: string; revision: string };
@@ -164,6 +169,30 @@ function isMutation(value: unknown): value is Mutation {
     case "checkout":
     case "deleteBranch":
       return "name" in value && text(value.name);
+    case "checkoutCommit":
+      return (
+        "sha" in value &&
+        typeof value.sha === "string" &&
+        /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value.sha)
+      );
+    case "tag":
+      return (
+        "name" in value &&
+        text(value.name) &&
+        "sha" in value &&
+        typeof value.sha === "string" &&
+        /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value.sha)
+      );
+    case "stash":
+      return !("message" in value) || typeof value.message === "string";
+    case "stashPop":
+      return true;
+    case "revert":
+      return (
+        "sha" in value &&
+        typeof value.sha === "string" &&
+        /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value.sha)
+      );
     case "push":
     case "pull":
       return true;

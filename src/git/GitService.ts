@@ -406,6 +406,41 @@ export class GitService {
           );
           break;
         }
+        case "checkoutCommit": {
+          if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(mutation.sha)) {
+            throw new Error("Invalid commit SHA.");
+          }
+          await this.run(repo, ["checkout", "--detach", mutation.sha], signal);
+          break;
+        }
+        case "tag": {
+          const name = mutation.name.trim();
+          if (!name || name.startsWith("-") || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(mutation.sha)) {
+            throw new Error("Enter a valid tag name and select an existing commit.");
+          }
+          await this.run(repo, ["check-ref-format", `refs/tags/${name}`], signal);
+          await this.run(repo, ["tag", "-a", name, "-m", `Tag ${name}`, mutation.sha], signal);
+          break;
+        }
+        case "stash": {
+          const args = ["stash", "push", "--include-untracked"];
+          if (mutation.message?.trim()) {
+            args.push("-m", mutation.message.trim());
+          }
+          await this.run(repo, args, signal);
+          break;
+        }
+        case "stashPop": {
+          await this.run(repo, ["stash", "pop"], signal);
+          break;
+        }
+        case "revert": {
+          if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(mutation.sha)) {
+            throw new Error("Invalid commit SHA.");
+          }
+          await this.run(repo, ["revert", "--no-edit", mutation.sha], signal);
+          break;
+        }
         case "push": {
           const branch = (
             await this.run(

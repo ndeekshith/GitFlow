@@ -1,34 +1,31 @@
 # GitFlow Graph
 
-GitFlow Graph is a visual Git workspace for Visual Studio Code.
+A visual Git graph and repository management extension for VS Code and Google Antigravity, featuring an interactive commit graph, two-panel visual merge conflict editor, and GitHub-style diff viewer.
 
-## Development
+## Features
 
-1. Install Git and Node.js 22.12 or later.
-2. Open this folder in VS Code, run `npm ci`, then run `npm run compile`.
-3. Press F5 and open a Git repository in the Extension Development Host.
-4. Run **GitFlow Graph: Open** from the Command Palette, or click the branch status item.
+- **Interactive History Graph**: Multi-branch layout with smooth curved commit lanes, badges for active HEAD, local and remote branches.
+- **Inline Commit Details**: Click any commit to view metadata, parent hashes, and an expandable GitHub-style colored diff viewer directly in the graph.
+- **Git Operations**:
+  - **Checkout**: Checkout commits in detached HEAD mode or switch branches directly from the toolbar or sidebar.
+  - **Tagging**: Create lightweight and annotated Git tags on any commit.
+  - **Stash**: Stash uncommitted changes and pop stashes with one click.
+  - **Revert**: Revert specific commits safely.
+  - **Branch & Merge**: Drag-and-drop branch merging and branch creation from any commit.
+- **2-Panel Merge Conflict Resolver**: Visual side-by-side comparison (Current vs. Incoming) with one-click resolution buttons and editable output dock.
+- **File Icon System**: File-specific icons for TypeScript, React, styles, config files, and documentation in file lists and diff headers.
 
-The extension requires workspace trust. Use `gitflowGraph.gitPath` if Git is not on
-your PATH and `gitflowGraph.pageSize` to adjust the history page size.
+## Getting Started
 
-Use the repository picker for multi-root workspaces and repositories in
-subdirectories. Nested repositories are discovered by VS Code's built-in Git
-extension, using its repository discovery settings (including
-`git.autoRepositoryDetection` and `git.repositoryScanMaxDepth`). The
-working-tree pane can stage and unstage files and create or amend a commit.
-Select a commit to create a branch at it without switching the current checkout.
+1. Open this project in VS Code or Google Antigravity.
+2. Build the project:
+   ```bash
+   npm install
+   npm run compile
+   ```
+3. Press `F5` to open the Extension Development Host.
+4. Press `Ctrl+Shift+P` (or `Cmd+Shift+P` on macOS) and run `GitFlow Graph: Open`.
 
-The history view renders a virtualized SVG commit graph with local and remote
-branch labels and a HEAD marker. Use **Load more** to fetch older pages.
-Selecting a commit shows its full message, metadata, changed files and diff.
+## License
 
-Checkout and delete local branches from the branch list, and push or pull the
-current branch using the toolbar. Push requires a configured upstream; use the
-Git terminal for other commands or interactive authentication. Drag a local
-branch onto another (or use the merge selectors) to switch to the target and
-merge the source. The working tree must be clean first. Resolve UTF-8 text
-conflicts by editing the complete file in the working-tree pane and saving it
-to stage the resolution. Binary, deleted, and non-UTF-8 conflicts require Git
-or another editor. Merge conflicts and incomplete merges still need a commit
-after all files have been resolved.
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
