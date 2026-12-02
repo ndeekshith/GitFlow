@@ -115,7 +115,7 @@ export function GitHubDiffViewer({ diff }: { diff: string }) {
         padding: "16px",
         background: "rgba(0, 0, 0, 0.2)",
         borderRadius: "8px",
-        color: "var(--apple-text-tertiary)",
+        color: "var(--gfg-text-tertiary)",
         fontFamily: "var(--vscode-editor-font-family, monospace)",
         fontSize: "12px",
       }}>
@@ -130,10 +130,10 @@ export function GitHubDiffViewer({ diff }: { diff: string }) {
         <div
           key={fileIdx}
           style={{
-            border: "1px solid var(--apple-border)",
-            borderRadius: "8px",
+            border: "1px solid var(--gfg-border)",
+            borderRadius: "6px",
             overflow: "hidden",
-            background: "#0d1117", // GitHub Dark background
+            background: "#0d1117",
             boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
           }}
         >
@@ -145,7 +145,7 @@ export function GitHubDiffViewer({ diff }: { diff: string }) {
               justifyContent: "space-between",
               padding: "8px 12px",
               background: "#161b22",
-              borderBottom: "1px solid var(--apple-border)",
+              borderBottom: "1px solid var(--gfg-border)",
               fontSize: "12px",
               fontWeight: 600,
             }}

@@ -64,7 +64,14 @@ export interface ConflictContents {
 }
 
 export type Mutation =
-  | { action: "stage" | "unstage"; path: string }
+  | { action: "stage" | "unstage"; path: string; originalPath?: string }
+  | { action: "stageAll" | "unstageAll" }
+  | {
+      action: "discard";
+      path: string;
+      kind?: "tracked" | "untracked" | "conflict";
+      originalPath?: string;
+    }
   | { action: "commit"; message: string; amend: boolean }
   | { action: "branch"; name: string; sha: string }
   | { action: "checkout" | "deleteBranch"; name: string }
@@ -80,10 +87,16 @@ export type Mutation =
 export interface Operations {
   repos: { input: null; output: Repo[] };
   snapshot: { input: { repo: string }; output: Snapshot };
+  status: { input: { repo: string }; output: Status };
   history: { input: { repo: string; offset: number }; output: Page };
   mutate: { input: { repo: string; mutation: Mutation }; output: boolean };
   details: { input: { repo: string; sha: string }; output: CommitDetails };
   conflict: { input: { repo: string; path: string }; output: ConflictContents };
+  openFile: { input: { repo: string; path: string }; output: boolean };
+  openDiff: {
+    input: { repo: string; path: string; staged: boolean };
+    output: boolean;
+  };
   terminal: { input: { repo: string }; output: boolean };
 }
 
@@ -125,16 +138,26 @@ export function isRequest(value: unknown): value is Request {
       typeof input.sha === "string" &&
       /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(input.sha)
     );
-  if (value.type === "conflict")
+  if (value.type === "conflict" || value.type === "openFile")
     return (
       "path" in input &&
       typeof input.path === "string" &&
       input.path.length > 0 &&
       !input.path.includes("\0")
     );
+  if (value.type === "openDiff")
+    return (
+      "path" in input &&
+      typeof input.path === "string" &&
+      input.path.length > 0 &&
+      !input.path.includes("\0") &&
+      "staged" in input &&
+      typeof input.staged === "boolean"
+    );
   return (
     value.type === "terminal" ||
     value.type === "snapshot" ||
+    value.type === "status" ||
     (value.type === "history" &&
       "offset" in input &&
       typeof input.offset === "number" &&
@@ -147,10 +170,25 @@ function isMutation(value: unknown): value is Mutation {
   if (!value || typeof value !== "object" || !("action" in value)) return false;
   const text = (field: unknown) =>
     typeof field === "string" && field.length > 0 && !field.includes("\0");
+  const optText = (field: unknown) =>
+    field === undefined || text(field);
   switch (value.action) {
     case "stage":
     case "unstage":
-      return "path" in value && text(value.path);
+      return (
+        "path" in value &&
+        text(value.path) &&
+        optText((value as { originalPath?: unknown }).originalPath)
+      );
+    case "stageAll":
+    case "unstageAll":
+      return true;
+    case "discard":
+      return (
+        "path" in value &&
+        text(value.path) &&
+        optText((value as { originalPath?: unknown }).originalPath)
+      );
     case "commit":
       return (
         "message" in value &&

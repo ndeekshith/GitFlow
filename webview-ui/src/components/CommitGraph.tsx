@@ -1,23 +1,25 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Snapshot } from "../../../src/shared/messages";
 import { layout } from "../graph/layout";
 import { CommitDetails } from "./CommitDetails";
+import { Icon } from "./Icon";
 
-// Apple-inspired refined, vibrant graph colors
-const APPLE_GRAPH_COLORS = [
-  "#0a84ff", // Apple Blue
-  "#30d158", // Apple Green
-  "#ff9f0a", // Apple Orange
-  "#bf5af2", // Apple Purple
-  "#64d2ff", // Apple Teal
-  "#ffd60a", // Apple Yellow
-  "#ff375f", // Apple Pink
-  "#5e5ce6", // Apple Indigo
-  "#ff453a", // Apple Red
-  "#34c759", // Mint / Green
+// Refined, crisp graph lane colors matching VS Code dark themes
+const GRAPH_COLORS = [
+  "#3794ff", // VS Code Blue
+  "#3fb950", // Green
+  "#f0883e", // Orange
+  "#bc8cff", // Purple
+  "#39c5cf", // Cyan/Teal
+  "#e3b341", // Amber
+  "#f778ba", // Pink
+  "#79c0ff", // Sky
+  "#f85149", // Red
+  "#56d364", // Mint
 ];
 
-const color = (lane: number) => APPLE_GRAPH_COLORS[lane % APPLE_GRAPH_COLORS.length];
+const color = (lane: number) => GRAPH_COLORS[lane % GRAPH_COLORS.length];
+const BRANCH_COL_WIDTH = 164;
 
 export function CommitGraph({
   data,
@@ -65,7 +67,7 @@ export function CommitGraph({
     return bySha;
   }, [data.branches]);
 
-  const svgTotalWidth = Math.max(width * laneWidth + 18, 55);
+  const svgTotalWidth = Math.max(width * laneWidth + 22, 60);
 
   return (
     <>
@@ -76,32 +78,33 @@ export function CommitGraph({
           onClick={() => select("")}
           title="Uncommitted changes in working tree"
           style={{
+            padding: "0 12px 0 0",
             background: !selected
-              ? "linear-gradient(90deg, rgba(0, 206, 201, 0.22) 0%, rgba(0, 206, 201, 0.1) 100%)"
-              : "linear-gradient(90deg, rgba(0, 206, 201, 0.12) 0%, transparent 100%)",
-            borderBottom: "1px solid rgba(0, 206, 201, 0.3)",
+              ? `linear-gradient(90deg, rgba(57, 197, 207, 0.22) 0px, rgba(57, 197, 207, 0.14) ${BRANCH_COL_WIDTH + svgTotalWidth}px, rgba(57, 197, 207, 0.05) 100%)`
+              : `linear-gradient(90deg, rgba(57, 197, 207, 0.12) 0px, rgba(57, 197, 207, 0.08) ${BRANCH_COL_WIDTH + svgTotalWidth}px, transparent 100%)`,
+            borderBottom: "1px solid rgba(57, 197, 207, 0.25)",
           }}
         >
-          <div style={{ width: 140, flexShrink: 0, paddingRight: 8, display: "flex", alignItems: "center", justifyContent: "flex-end" }}>
+          <div style={{ width: BRANCH_COL_WIDTH, flexShrink: 0, paddingLeft: 12, paddingRight: 8, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <span style={{
-              fontSize: 10,
+              fontSize: 10.5,
               fontWeight: 700,
               padding: "2px 8px",
-              borderRadius: 4,
-              background: "rgba(0, 206, 201, 0.25)",
-              color: "#00cec9",
-              border: "1px solid rgba(0, 206, 201, 0.5)",
+              borderRadius: 3,
+              background: "rgba(57, 197, 207, 0.18)",
+              color: "#39c5cf",
+              border: "1px solid rgba(57, 197, 207, 0.45)",
               letterSpacing: "0.03em",
             }}>
               // WIP
             </span>
           </div>
-          <div style={{ width: svgTotalWidth, flexShrink: 0, display: "flex", alignItems: "center", paddingLeft: 12 }}>
+          <div style={{ width: svgTotalWidth, flexShrink: 0, display: "flex", alignItems: "center", paddingLeft: 6 }}>
             <div style={{
-              width: 14,
-              height: 14,
+              width: 12,
+              height: 12,
               borderRadius: "50%",
-              border: "2px dashed #00cec9",
+              border: "2px dashed #39c5cf",
               display: "inline-block",
             }} />
           </div>
@@ -111,33 +114,37 @@ export function CommitGraph({
             display: "flex",
             alignItems: "center",
             gap: 8,
-            paddingLeft: 8,
-            borderLeft: "2px solid #00cec9",
-            marginLeft: 4,
+            height: "100%",
+            paddingLeft: 10,
+            borderLeft: "2px solid #39c5cf",
           }}>
-            <span style={{ fontWeight: 600, fontSize: 12, color: "#00cec9" }}>
+            <span style={{ fontWeight: 600, fontSize: 12, color: "#39c5cf" }}>
               Working Directory
             </span>
             <span style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
               fontSize: 10.5,
-              padding: "2px 8px",
-              background: "rgba(0, 206, 201, 0.18)",
-              borderRadius: 12,
+              padding: "1px 8px",
+              background: "rgba(57, 197, 207, 0.14)",
+              borderRadius: 3,
               fontWeight: 600,
-              color: "#e2e8f0",
-              border: "1px solid rgba(0, 206, 201, 0.3)",
+              color: "var(--vscode-editor-foreground, #cccccc)",
+              border: "1px solid rgba(57, 197, 207, 0.3)",
             }}>
-              ✏️ {data.status.files.length} changed file{data.status.files.length === 1 ? "" : "s"}
+              <Icon name="edit" size={11} />
+              {data.status.files.length} changed file{data.status.files.length === 1 ? "" : "s"}
             </span>
           </div>
         </div>
       )}
 
       {/* Column Headers: BRANCH / TAG | GRAPH | COMMIT MESSAGE | AUTHOR | DATE | SHA */}
-      <div className="app-graph-header">
-        <span style={{ width: 140, flexShrink: 0, paddingLeft: 12 }}>Branch / Tag</span>
-        <span style={{ width: svgTotalWidth, flexShrink: 0 }}>Graph</span>
-        <span style={{ flex: 1, minWidth: 160, paddingLeft: 8 }}>Commit Message</span>
+      <div className="app-graph-header" style={{ padding: "0 12px 0 0" }}>
+        <span style={{ width: BRANCH_COL_WIDTH, flexShrink: 0, paddingLeft: 12 }}>Branch / Tag</span>
+        <span style={{ width: svgTotalWidth, flexShrink: 0, paddingLeft: 4 }}>Graph</span>
+        <span style={{ flex: 1, minWidth: 160, paddingLeft: 10 }}>Commit Message</span>
         {showAuthor && <span style={{ width: 140, flexShrink: 0 }}>Author</span>}
         {showDate && <span style={{ width: 110, flexShrink: 0 }}>Date</span>}
         {showSha && <span style={{ width: 75, flexShrink: 0, textAlign: "right", paddingRight: 8 }}>SHA</span>}
@@ -150,11 +157,20 @@ export function CommitGraph({
             const isHead = data.status.head === commit.sha;
             const isSelected = selected === commit.sha;
             const branchList = labels.get(commit.sha);
+            const hasRefs = Boolean(isHead || (branchList && branchList.length > 0));
             const nodeColor = color(row.lane);
+            const dividerX = BRANCH_COL_WIDTH + svgTotalWidth;
+            const nodeX = BRANCH_COL_WIDTH + x(row.lane);
+
+            const rowShade = isSelected
+              ? `linear-gradient(90deg, ${nodeColor}26 0px, ${nodeColor}22 ${dividerX}px, rgba(14, 99, 156, 0.14) ${dividerX + 1}px)`
+              : hasRefs
+                ? `linear-gradient(90deg, transparent 0px, ${nodeColor}16 14px, ${nodeColor}22 ${BRANCH_COL_WIDTH}px, ${nodeColor}18 ${dividerX}px, transparent ${dividerX + 2}px)`
+                : `linear-gradient(90deg, transparent ${Math.max(0, nodeX - 8)}px, ${nodeColor}16 ${nodeX}px, ${nodeColor}10 ${dividerX}px, transparent ${dividerX + 2}px)`;
 
             return (
               <div key={commit.sha} style={{ display: "flex", flexDirection: "column" }}>
-                {/* Commit Row button with subtle lane tint */}
+                {/* Commit Row button with branch-to-message color shading */}
                 <button
                   type="button"
                   className={`app-commit-row${isSelected ? " selected" : ""}`}
@@ -162,51 +178,96 @@ export function CommitGraph({
                   title={`${commit.sha}\n${commit.subject}\nAuthor: ${commit.author}`}
                   style={{
                     height: rowHeight,
-                    background: isSelected
-                      ? `${nodeColor}28`
-                      : `linear-gradient(90deg, ${nodeColor}0d 0%, ${nodeColor}05 140px, transparent 350px)`,
+                    background: rowShade,
                   }}
                 >
                   {/* BRANCH / TAG Column (GitKraken style on the left) */}
                   <div style={{
-                    width: 140,
+                    width: BRANCH_COL_WIDTH,
                     flexShrink: 0,
-                    paddingRight: 8,
+                    paddingLeft: 10,
                     display: "flex",
                     alignItems: "center",
-                    justifyContent: "flex-end",
                     gap: 4,
                     overflow: "hidden",
                   }}>
-                    {isHead && (
-                      <span className="app-pill head" style={{ fontSize: 9.5 }}>
-                        HEAD
-                      </span>
+                    {hasRefs && (
+                      <>
+                        <div style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0, overflow: "hidden" }}>
+                          {branchList && branchList.length > 0 ? (
+                            branchList.slice(0, 2).map((branch) => {
+                              const activeHere = isHead && !branch.remote;
+                              return (
+                                <span
+                                  key={branch.ref}
+                                  title={`${branch.ref}${activeHere ? " (HEAD)" : ""}`}
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 4,
+                                    padding: "2px 7px",
+                                    borderRadius: 3,
+                                    fontSize: 10.5,
+                                    fontWeight: 600,
+                                    lineHeight: 1.25,
+                                    maxWidth: branchList.length > 1 ? 72 : 138,
+                                    overflow: "hidden",
+                                    background: activeHere ? `${nodeColor}3d` : `${nodeColor}24`,
+                                    color: "#f1f5f9",
+                                    border: `1px solid ${activeHere ? nodeColor : `${nodeColor}70`}`,
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  <span style={{
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                    whiteSpace: "nowrap",
+                                  }}>
+                                    {branch.remote ? "origin/" : ""}
+                                    {branch.name}
+                                  </span>
+                                  <Icon
+                                    name={branch.remote ? "remote" : "branch"}
+                                    size={10}
+                                    style={{ color: nodeColor }}
+                                  />
+                                </span>
+                              );
+                            })
+                          ) : (
+                            <span
+                              title="Detached HEAD"
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                                padding: "2px 7px",
+                                borderRadius: 3,
+                                fontSize: 10.5,
+                                fontWeight: 600,
+                                background: `${nodeColor}30`,
+                                color: "#ffffff",
+                                border: `1px solid ${nodeColor}`,
+                              }}
+                            >
+                              HEAD
+                            </span>
+                          )}
+                          {branchList && branchList.length > 2 && (
+                            <span style={{ fontSize: 9.5, color: "var(--gfg-text-secondary)", flexShrink: 0 }}>
+                              +{branchList.length - 2}
+                            </span>
+                          )}
+                        </div>
+                        {/* Horizontal connector line from Branch/Tag box into the SVG graph */}
+                        <div style={{
+                          flex: 1,
+                          minWidth: 6,
+                          height: 1,
+                          background: `${nodeColor}66`,
+                        }} />
+                      </>
                     )}
-                    {branchList?.map((branch) => (
-                      <span
-                        key={branch.ref}
-                        className={`app-pill ${branch.remote ? "remote" : "branch"}`}
-                        title={branch.ref}
-                        style={{
-                          fontSize: 10,
-                          maxWidth: 120,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          background: `${nodeColor}22`,
-                          color: nodeColor,
-                          border: `1px solid ${nodeColor}66`,
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 4,
-                        }}
-                      >
-                        <span style={{ fontSize: 9 }}>⎇</span>
-                        {branch.remote ? "origin/" : ""}
-                        {branch.name}
-                      </span>
-                    ))}
                   </div>
 
                   <svg
@@ -215,6 +276,18 @@ export function CommitGraph({
                     height={rowHeight}
                     style={{ flexShrink: 0, display: "block" }}
                   >
+                    {/* Horizontal branch tag connector inside graph up to commit dot */}
+                    {hasRefs && (
+                      <line
+                        x1={0}
+                        y1={cy}
+                        x2={x(row.lane)}
+                        y2={cy}
+                        stroke={nodeColor}
+                        strokeOpacity={0.45}
+                        strokeWidth={1.25}
+                      />
+                    )}
                     {/* Incoming line */}
                     {row.incoming && (
                       <line
@@ -307,12 +380,12 @@ export function CommitGraph({
                   <div style={{
                     flex: 1,
                     minWidth: 0,
+                    height: "100%",
                     display: "flex",
                     alignItems: "center",
                     gap: 8,
-                    paddingLeft: 8,
-                    borderLeft: `2px solid ${nodeColor}88`,
-                    marginLeft: 4,
+                    paddingLeft: 10,
+                    borderLeft: `2px solid ${nodeColor}`,
                   }}>
                     <span style={{
                       flex: 1,
@@ -397,19 +470,19 @@ export function CommitGraph({
                             type="submit"
                             className="app-btn"
                             disabled={!newBranchInput.trim()}
-                            style={{ padding: "3px 8px", fontSize: 11 }}
                           >
-                            + Branch
+                            <Icon name="plus" size={12} />
+                            <span>Branch</span>
                           </button>
                         </form>
 
                         <button
                           type="button"
                           className="app-btn"
-                          style={{ padding: "3px 8px", fontSize: 11 }}
                           onClick={() => select("")}
                         >
-                          ✕ Close
+                          <Icon name="close" size={12} />
+                          <span>Close</span>
                         </button>
                       </div>
                     </div>

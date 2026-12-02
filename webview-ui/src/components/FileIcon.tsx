@@ -1,92 +1,110 @@
-import React from "react";
+import type { ComponentType } from "react";
+import {
+  SiDocker,
+  SiGit,
+  SiGo,
+  SiHtml5,
+  SiJavascript,
+  SiPython,
+  SiReact,
+  SiRust,
+  SiTypescript,
+  SiYaml,
+} from "react-icons/si";
+import {
+  VscFile,
+  VscFileCode,
+  VscFileMedia,
+  VscJson,
+  VscLock,
+  VscMarkdown,
+  VscPackage,
+  VscSettingsGear,
+  VscTerminalBash,
+} from "react-icons/vsc";
 
-export function getFileIcon(filename: string): { icon: string; color: string } {
+type IconComponent = ComponentType<{ size?: number; color?: string; "aria-hidden"?: boolean }>;
+
+function getFileIconSpec(filename: string): { IconComponent: IconComponent; color: string } {
   const ext = filename.split(".").pop()?.toLowerCase() || "";
   const name = filename.split("/").pop()?.toLowerCase() || "";
 
-  // Special full filenames
-  if (name === "package.json") return { icon: "📦", color: "#cb3837" };
-  if (name === "tsconfig.json") return { icon: "🔷", color: "#3178c6" };
-  if (name === "readme.md") return { icon: "📖", color: "#0a84ff" };
-  if (name === "license" || name === "license.md") return { icon: "⚖️", color: "#ffd60a" };
-  if (name === "contributing.md") return { icon: "🤝", color: "#30d158" };
-  if (name.startsWith(".git")) return { icon: "🌿", color: "#f05032" };
-  if (name.includes("docker")) return { icon: "🐳", color: "#2496ed" };
-  if (name.includes("eslint") || name.includes("prettier")) return { icon: "⚙️", color: "#a1a1a6" };
+  if (name === "package.json") return { IconComponent: VscPackage, color: "#cb3837" };
+  if (name === "tsconfig.json") return { IconComponent: SiTypescript, color: "#3178c6" };
+  if (name === "readme.md" || name === "contributing.md") return { IconComponent: VscMarkdown, color: "#42a5f5" };
+  if (name === "license" || name === "license.md") return { IconComponent: VscFile, color: "#ffd60a" };
+  if (name.startsWith(".git")) return { IconComponent: SiGit, color: "#f05032" };
+  if (name.includes("docker")) return { IconComponent: SiDocker, color: "#2496ed" };
+  if (name.includes("eslint") || name.includes("prettier")) return { IconComponent: VscSettingsGear, color: "#9aa5b8" };
 
-  // Extensions
   switch (ext) {
     case "ts":
-      return { icon: "🔷", color: "#3178c6" };
+      return { IconComponent: SiTypescript, color: "#3178c6" };
     case "tsx":
-      return { icon: "⚛️", color: "#61dafb" };
+    case "jsx":
+      return { IconComponent: SiReact, color: "#61dafb" };
     case "js":
     case "mjs":
     case "cjs":
-      return { icon: "🟨", color: "#f7df1e" };
-    case "jsx":
-      return { icon: "⚛️", color: "#61dafb" };
+      return { IconComponent: SiJavascript, color: "#f7df1e" };
     case "json":
-      return { icon: "🏷️", color: "#ffd60a" };
+      return { IconComponent: VscJson, color: "#e5c07b" };
     case "html":
-      return { icon: "🌐", color: "#e34f26" };
+      return { IconComponent: SiHtml5, color: "#e34f26" };
     case "css":
     case "scss":
     case "less":
-      return { icon: "🎨", color: "#42a5f5" };
+      return { IconComponent: VscFileCode, color: "#42a5f5" };
     case "md":
     case "markdown":
-      return { icon: "📝", color: "#a1a1a6" };
+      return { IconComponent: VscMarkdown, color: "#42a5f5" };
     case "py":
-      return { icon: "🐍", color: "#3776ab" };
+      return { IconComponent: SiPython, color: "#3776ab" };
     case "go":
-      return { icon: "🐹", color: "#00add8" };
+      return { IconComponent: SiGo, color: "#00add8" };
     case "rs":
-      return { icon: "🦀", color: "#dea584" };
+      return { IconComponent: SiRust, color: "#dea584" };
     case "java":
     case "kt":
-      return { icon: "☕", color: "#f89820" };
     case "c":
     case "cpp":
     case "h":
     case "hpp":
-      return { icon: "⚡", color: "#00599c" };
+      return { IconComponent: VscFileCode, color: "#64b5f6" };
     case "sh":
     case "bash":
     case "zsh":
-      return { icon: "💻", color: "#4ebd3b" };
+      return { IconComponent: VscTerminalBash, color: "#4ebd3b" };
     case "yml":
     case "yaml":
-      return { icon: "📋", color: "#cb171e" };
+      return { IconComponent: SiYaml, color: "#cb171e" };
     case "svg":
     case "png":
     case "jpg":
     case "jpeg":
     case "gif":
     case "webp":
-      return { icon: "🖼️", color: "#ff9f0a" };
+      return { IconComponent: VscFileMedia, color: "#ff9f0a" };
     case "lock":
-      return { icon: "🔒", color: "#6e6e73" };
+      return { IconComponent: VscLock, color: "#8b949e" };
     default:
-      return { icon: "📄", color: "#a1a1a6" };
+      return { IconComponent: VscFile, color: "#8b949e" };
   }
 }
 
 export function FileIcon({ filename }: { filename: string }) {
-  const { icon } = getFileIcon(filename);
+  const { IconComponent, color } = getFileIconSpec(filename);
   return (
     <span
       style={{
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
-        fontSize: "12px",
-        marginRight: "4px",
-        userSelect: "none",
         flexShrink: 0,
+        marginRight: 4,
       }}
     >
-      {icon}
+      <IconComponent size={13} color={color} aria-hidden />
     </span>
   );
 }

@@ -107,3 +107,42 @@ it("stages literal paths, unstages before the first commit, commits, amends, and
     service.mutate(cwd, { action: "branch", name: "bad..ref", sha }, signal),
   ).rejects.toThrow();
 });
+
+it("stages all, unstages all, discards tracked and untracked files, and reads statusOnly", async () => {
+  const cwd = (repo = mkdtempSync(join(tmpdir(), "gitflow-bulk-test-")));
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd, stdio: "pipe" }).toString();
+  git("init", "-b", "main");
+  git("config", "user.name", "Test Author");
+  git("config", "user.email", "test@example.invalid");
+  git("config", "commit.gpgsign", "false");
+  writeFileSync(join(cwd, "a.txt"), "one\n");
+  writeFileSync(join(cwd, "b.txt"), "two\n");
+  const service = new GitService(() => "git");
+  const signal = new AbortController().signal;
+
+  // Stage & unstage all on unborn HEAD
+  await service.mutate(cwd, { action: "stageAll" }, signal);
+  expect(git("diff", "--cached", "--name-only").trim().split("\n")).toEqual(["a.txt", "b.txt"]);
+  await service.mutate(cwd, { action: "unstageAll" }, signal);
+  expect(git("diff", "--cached", "--name-only").trim()).toBe("");
+
+  await service.mutate(cwd, { action: "stageAll" }, signal);
+  await service.mutate(cwd, { action: "commit", message: "Init", amend: false }, signal);
+
+  // Modify tracked & add untracked
+  writeFileSync(join(cwd, "a.txt"), "modified\n");
+  writeFileSync(join(cwd, "c.txt"), "untracked\n");
+  await service.mutate(cwd, { action: "stageAll" }, signal);
+  let status = await service.statusOnly(cwd, signal);
+  expect(status.files.every((f) => f.index !== ".")).toBe(true);
+  await service.mutate(cwd, { action: "unstageAll" }, signal);
+  status = await service.statusOnly(cwd, signal);
+  expect(status.files.every((f) => f.worktree !== ".")).toBe(true);
+
+  // Discard tracked and untracked
+  await service.mutate(cwd, { action: "discard", path: "a.txt", kind: "tracked" }, signal);
+  await service.mutate(cwd, { action: "discard", path: "c.txt", kind: "untracked" }, signal);
+  status = await service.statusOnly(cwd, signal);
+  expect(status.files).toEqual([]);
+});

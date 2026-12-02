@@ -39,11 +39,22 @@ interface State {
   error?: string;
   refresh: () => Promise<void>;
   selectRepo: (repo: string) => Promise<void>;
+  refreshStatus: (repo?: string) => Promise<void>;
   more: () => Promise<void>;
   mutate: (mutation: Mutation) => Promise<boolean>;
+  openFile: (path: string) => Promise<void>;
+  openDiff: (path: string, staged: boolean) => Promise<void>;
   terminal: () => Promise<void>;
   dismiss: () => void;
 }
+
+const WORKING_TREE_ACTIONS = new Set<Mutation["action"]>([
+  "stage",
+  "unstage",
+  "stageAll",
+  "unstageAll",
+  "discard",
+]);
 
 let generation = 0;
 const errorText = (error: unknown) =>
@@ -85,6 +96,19 @@ export const useStore = create<State>((set, get) => ({
       if (ticket === generation) set({ error: errorText(error), busy: false });
     }
   },
+  async refreshStatus(targetRepo) {
+    const repo = targetRepo ?? get().repo;
+    if (!repo) return;
+    try {
+      const status = await request("status", { repo });
+      const current = get().data;
+      if (get().repo === repo && current) {
+        set({ data: { ...current, status } });
+      }
+    } catch (error) {
+      if (get().repo === repo) set({ error: errorText(error) });
+    }
+  },
   async more() {
     const { data, repo, busy, paging } = get();
     if (!data || data.nextOffset === null || busy || paging) return;
@@ -112,14 +136,25 @@ export const useStore = create<State>((set, get) => ({
     set({ writing: true, error: undefined });
     try {
       const applied = await request("mutate", { repo, mutation });
-      if (applied && repo === get().repo) await get().selectRepo(repo);
+      if (applied && repo === get().repo) {
+        if (WORKING_TREE_ACTIONS.has(mutation.action)) {
+          await get().refreshStatus(repo);
+        } else {
+          await get().selectRepo(repo);
+        }
+      }
       return applied;
     } catch (error) {
       const message = errorText(error);
       if (repo === get().repo) {
         try {
-          const data = await request("snapshot", { repo });
-          if (repo === get().repo) set({ data, error: message });
+          if (WORKING_TREE_ACTIONS.has(mutation.action)) {
+            await get().refreshStatus(repo);
+            if (repo === get().repo) set({ error: message });
+          } else {
+            const data = await request("snapshot", { repo });
+            if (repo === get().repo) set({ data, error: message });
+          }
         } catch (refreshError) {
           set({
             error: `${message}\nRefresh failed: ${errorText(refreshError)}`,
@@ -131,6 +166,24 @@ export const useStore = create<State>((set, get) => ({
       return false;
     } finally {
       set({ writing: false });
+    }
+  },
+  async openFile(path) {
+    const repo = get().repo;
+    if (!repo) return;
+    try {
+      await request("openFile", { repo, path });
+    } catch (error) {
+      set({ error: errorText(error) });
+    }
+  },
+  async openDiff(path, staged) {
+    const repo = get().repo;
+    if (!repo) return;
+    try {
+      await request("openDiff", { repo, path, staged });
+    } catch (error) {
+      set({ error: errorText(error) });
     }
   },
   async terminal() {
@@ -146,6 +199,7 @@ export const useStore = create<State>((set, get) => ({
 window.addEventListener("message", ({ data }: MessageEvent<HostMessage>) => {
   if ("type" in data) {
     const store = useStore.getState();
+    if (store.writing) return;
     if (!data.repo) void store.refresh();
     else if (data.repo === store.repo) void store.selectRepo(store.repo);
     return;

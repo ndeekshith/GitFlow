@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { CommitDetails as Details, Mutation } from "../../../src/shared/messages";
 import { request } from "../store";
 import { GitHubDiffViewer } from "./GitHubDiffViewer";
+import { Icon } from "./Icon";
 
 export function CommitDetails({
   repo,
@@ -42,7 +43,7 @@ export function CommitDetails({
 
   if (error) {
     return (
-      <div style={{ padding: "8px", background: "var(--apple-red-soft)", color: "var(--apple-red)", borderRadius: 6, fontSize: 11 }}>
+      <div style={{ padding: "8px", background: "var(--gfg-red-soft)", color: "var(--gfg-red)", borderRadius: 6, fontSize: 11 }}>
         {error}
       </div>
     );
@@ -50,7 +51,7 @@ export function CommitDetails({
 
   if (!details) {
     return (
-      <div style={{ padding: "20px", textAlign: "center", color: "var(--apple-text-tertiary)", fontSize: 11 }}>
+      <div style={{ padding: "20px", textAlign: "center", color: "var(--gfg-text-tertiary)", fontSize: 11 }}>
         Loading commit details and diff…
       </div>
     );
@@ -88,7 +89,7 @@ export function CommitDetails({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-      {/* Action Toolbar for the Commit: Checkout, Revert, Tag, Stash */}
+      {/* Action Toolbar for the Commit: Checkout, Revert, Tag */}
       <div style={{
         display: "flex",
         alignItems: "center",
@@ -96,40 +97,40 @@ export function CommitDetails({
         flexWrap: "wrap",
         gap: "8px",
         padding: "6px 10px",
-        background: "rgba(255, 255, 255, 0.04)",
-        borderRadius: "8px",
-        border: "1px solid var(--apple-border)",
+        background: "rgba(255, 255, 255, 0.03)",
+        borderRadius: "6px",
+        border: "1px solid var(--gfg-border)",
       }}>
         {/* Quick Operations Buttons */}
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
           <button
             type="button"
-            className="apple-btn"
-            style={{ fontSize: 11, padding: "3px 10px" }}
+            className="app-btn"
             onClick={handleCheckoutCommit}
             title="Checkout this commit into detached HEAD"
           >
-            ↪ Checkout Commit
+            <Icon name="checkout" size={13} />
+            <span>Checkout Commit</span>
           </button>
 
           <button
             type="button"
-            className="apple-btn"
-            style={{ fontSize: 11, padding: "3px 10px" }}
+            className="app-btn"
             onClick={handleRevertCommit}
             title="Create a new commit that reverts this commit"
           >
-            ↩ Revert
+            <Icon name="discard" size={13} />
+            <span>Revert</span>
           </button>
 
           <button
             type="button"
-            className="apple-btn"
-            style={{ fontSize: 11, padding: "3px 10px" }}
+            className="app-btn"
             onClick={() => setShowTagInput(!showTagInput)}
             title="Add a lightweight or annotated Git tag here"
           >
-            🏷 Tag
+            <Icon name="tag" size={13} />
+            <span>Tag</span>
           </button>
         </div>
 
@@ -137,40 +138,38 @@ export function CommitDetails({
         <div style={{ display: "flex", gap: "4px" }}>
           <button
             type="button"
-            className="apple-btn"
+            className="app-btn"
             style={{
-              padding: "3px 10px",
-              fontSize: 11,
-              background: viewTab === "diff" ? "var(--apple-blue-soft)" : "transparent",
-              color: viewTab === "diff" ? "var(--apple-blue)" : "var(--apple-text-secondary)",
-              borderColor: viewTab === "diff" ? "rgba(10, 132, 255, 0.4)" : "transparent",
+              background: viewTab === "diff" ? "rgba(14, 99, 156, 0.25)" : "transparent",
+              color: viewTab === "diff" ? "#6cb6ff" : "var(--gfg-text-secondary)",
+              borderColor: viewTab === "diff" ? "rgba(55, 148, 255, 0.45)" : "transparent",
               fontWeight: 600,
             }}
             onClick={() => setViewTab("diff")}
           >
-            GitHub Diff View
+            <Icon name="diff" size={13} />
+            <span>Diff View</span>
           </button>
           <button
             type="button"
-            className="apple-btn"
+            className="app-btn"
             style={{
-              padding: "3px 10px",
-              fontSize: 11,
-              background: viewTab === "summary" ? "var(--apple-blue-soft)" : "transparent",
-              color: viewTab === "summary" ? "var(--apple-blue)" : "var(--apple-text-secondary)",
-              borderColor: viewTab === "summary" ? "rgba(10, 132, 255, 0.4)" : "transparent",
+              background: viewTab === "summary" ? "rgba(14, 99, 156, 0.25)" : "transparent",
+              color: viewTab === "summary" ? "#6cb6ff" : "var(--gfg-text-secondary)",
+              borderColor: viewTab === "summary" ? "rgba(55, 148, 255, 0.45)" : "transparent",
               fontWeight: 600,
             }}
             onClick={() => setViewTab("summary")}
           >
-            Summary & Meta
+            <Icon name="details" size={13} />
+            <span>Summary & Meta</span>
           </button>
         </div>
       </div>
 
       {/* Action Notification feedback */}
       {actionMsg && (
-        <div style={{ fontSize: 11, color: "var(--apple-teal)", padding: "2px 6px" }}>
+        <div style={{ fontSize: 11, color: "var(--gfg-teal)", padding: "2px 6px" }}>
           {actionMsg}
         </div>
       )}
@@ -184,9 +183,9 @@ export function CommitDetails({
             alignItems: "center",
             gap: "6px",
             padding: "8px",
-            background: "rgba(0, 0, 0, 0.25)",
+            background: "rgba(0, 0, 0, 0.2)",
             borderRadius: "6px",
-            border: "1px solid var(--apple-border)",
+            border: "1px solid var(--gfg-border)",
           }}
         >
           <input
@@ -194,10 +193,10 @@ export function CommitDetails({
             value={tagName}
             onChange={(e) => setTagName(e.target.value)}
             style={{
-              background: "rgba(255, 255, 255, 0.08)",
-              border: "1px solid var(--apple-border)",
+              background: "var(--vscode-input-background, #1e1e1e)",
+              border: "1px solid var(--gfg-border)",
               borderRadius: "4px",
-              padding: "3px 8px",
+              padding: "4px 8px",
               color: "#fff",
               fontSize: "11px",
               outline: "none",
@@ -206,19 +205,19 @@ export function CommitDetails({
           />
           <button
             type="submit"
-            className="apple-btn primary"
-            style={{ padding: "3px 10px", fontSize: "11px" }}
+            className="app-btn primary"
             disabled={!tagName.trim()}
           >
-            Create Tag
+            <Icon name="check" size={13} />
+            <span>Create Tag</span>
           </button>
           <button
             type="button"
-            className="apple-btn"
-            style={{ padding: "3px 8px", fontSize: "11px" }}
+            className="app-btn"
             onClick={() => setShowTagInput(false)}
           >
-            Cancel
+            <Icon name="close" size={13} />
+            <span>Cancel</span>
           </button>
         </form>
       )}
@@ -229,42 +228,42 @@ export function CommitDetails({
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
           {/* Metadata Card */}
-          <div className="apple-card">
-            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--apple-text-tertiary)", textTransform: "uppercase", marginBottom: 6 }}>
+          <div className="app-card">
+            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--gfg-text-tertiary)", textTransform: "uppercase", marginBottom: 6 }}>
               Commit Information
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "80px 1fr", gap: "6px", fontSize: "11.5px" }}>
-              <span style={{ color: "var(--apple-text-tertiary)", fontWeight: 600 }}>Author:</span>
+              <span style={{ color: "var(--gfg-text-tertiary)", fontWeight: 600 }}>Author:</span>
               <span style={{ color: "#fff" }}>{details.author}</span>
 
-              <span style={{ color: "var(--apple-text-tertiary)", fontWeight: 600 }}>Date:</span>
+              <span style={{ color: "var(--gfg-text-tertiary)", fontWeight: 600 }}>Date:</span>
               <span>{details.date}</span>
 
               {details.committer && details.committer !== details.author && (
                 <>
-                  <span style={{ color: "var(--apple-text-tertiary)", fontWeight: 600 }}>Committer:</span>
+                  <span style={{ color: "var(--gfg-text-tertiary)", fontWeight: 600 }}>Committer:</span>
                   <span>{details.committer}</span>
                 </>
               )}
 
-              <span style={{ color: "var(--apple-text-tertiary)", fontWeight: 600 }}>Parents:</span>
+              <span style={{ color: "var(--gfg-text-tertiary)", fontWeight: 600 }}>Parents:</span>
               <span>
                 {details.parents.length ? (
                   details.parents.map((p) => (
-                    <code key={p} style={{ marginRight: 6, color: "var(--apple-teal)" }}>
+                    <code key={p} style={{ marginRight: 6, color: "var(--gfg-teal)" }}>
                       {p.slice(0, 7)}
                     </code>
                   ))
                 ) : (
-                  <span style={{ color: "var(--apple-text-tertiary)" }}>None (Root commit)</span>
+                  <span style={{ color: "var(--gfg-text-tertiary)" }}>None (Root commit)</span>
                 )}
               </span>
             </div>
           </div>
 
           {/* Full commit message card */}
-          <div className="apple-card">
-            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--apple-text-tertiary)", textTransform: "uppercase", marginBottom: 6 }}>
+          <div className="app-card">
+            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--gfg-text-tertiary)", textTransform: "uppercase", marginBottom: 6 }}>
               Commit Message
             </div>
             <pre style={{

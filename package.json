@@ -2,7 +2,7 @@
   "name": "gitflow-graph",
   "displayName": "GitFlow Graph",
   "description": "A visual Git workspace for VS Code.",
-  "version": "0.1.1",
+  "version": "1.0.0",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -69,6 +69,7 @@
   "dependencies": {
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-icons": "^5.7.0",
     "zustand": "^5.0.0"
   },
   "devDependencies": {

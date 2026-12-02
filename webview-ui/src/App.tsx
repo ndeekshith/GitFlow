@@ -2,143 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { CommitGraph } from "./components/CommitGraph";
 import { ConflictEditor } from "./components/ConflictEditor";
 import { FileIcon } from "./components/FileIcon";
+import { Icon } from "./components/Icon";
 import { useStore } from "./store";
-
-function Icon({ name }: { name: IconName }) {
-  const renderIcon = () => {
-    switch (name) {
-      case "git":
-        return <path d="M15 6a3 3 0 1 0-2.83 2H9.83a3 3 0 1 0 0 2h2.34a3.001 3.001 0 0 0 2.83 2 3 3 0 1 0 0-6zM6 10a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm12-3a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm0 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2z" />;
-      case "refresh":
-        return <path d="M21 12a9 9 0 0 0-15.5-6.4L3 8m0-5v5h5M3 12a9 9 0 0 0 15.5 6.4L21 16m0 5v-5h-5" />;
-      case "pull":
-        return (
-          <>
-            <path d="M12 3v13" />
-            <path d="m6 11 6 6 6-6" />
-            <path d="M4 21h16" />
-          </>
-        );
-      case "push":
-        return (
-          <>
-            <path d="M12 17V4" />
-            <path d="m6 9 6-6 6 6" />
-            <path d="M4 21h16" />
-          </>
-        );
-      case "stash":
-        return (
-          <>
-            <path d="M21 8H3" />
-            <path d="M21 12H3" />
-            <path d="M21 16H3" />
-            <rect width="20" height="5" x="2" y="3" rx="1" />
-            <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
-            <path d="M10 12h4" />
-          </>
-        );
-      case "stashPop":
-        return (
-          <>
-            <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
-            <rect width="20" height="5" x="2" y="3" rx="1" />
-            <path d="m9 14 3-3 3 3" />
-            <path d="M12 11v6" />
-          </>
-        );
-      case "branch":
-        return (
-          <>
-            <line x1="6" x2="6" y1="3" y2="15" />
-            <circle cx="18" cy="6" r="3" />
-            <circle cx="6" cy="18" r="3" />
-            <path d="M18 9a9 9 0 0 1-9 9" />
-          </>
-        );
-      case "remote":
-        return (
-          <>
-            <circle cx="12" cy="12" r="10" />
-            <line x1="2" x2="22" y1="12" y2="12" />
-            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-          </>
-        );
-      case "terminal":
-        return (
-          <>
-            <polyline points="4 17 10 11 4 5" />
-            <line x1="12" x2="20" y1="19" y2="19" />
-          </>
-        );
-      case "commit":
-        return (
-          <>
-            <circle cx="12" cy="12" r="3.5" />
-            <line x1="3" x2="8.5" y1="12" y2="12" />
-            <line x1="15.5" x2="21" y1="12" y2="12" />
-          </>
-        );
-      case "repo":
-        return <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zm0 0A2.5 2.5 0 0 0 6.5 22H20v-3" />;
-      case "search":
-        return <path d="M21 21l-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0z" />;
-      case "chevronDown":
-        return <path d="M6 9l6 6 6-6" />;
-      case "chevronRight":
-        return <path d="M9 18l6-6-6-6" />;
-      case "plus":
-        return <path d="M12 5v14M5 12h14" />;
-      default:
-        return null;
-    }
-  };
-
-  return (
-    <svg
-      style={{
-        width: 14,
-        height: 14,
-        display: "inline-block",
-        verticalAlign: "middle",
-        flexShrink: 0,
-      }}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {renderIcon()}
-    </svg>
-  );
-}
-
-type IconName =
-  | "git"
-  | "refresh"
-  | "terminal"
-  | "pull"
-  | "push"
-  | "stash"
-  | "stashPop"
-  | "branch"
-  | "remote"
-  | "merge"
-  | "history"
-  | "details"
-  | "checkout"
-  | "delete"
-  | "resolve"
-  | "stage"
-  | "commit"
-  | "repo"
-  | "search"
-  | "chevronDown"
-  | "chevronRight"
-  | "plus";
 
 export function App() {
   const {
@@ -154,6 +19,8 @@ export function App() {
     more,
     dismiss,
     mutate,
+    openFile,
+    openDiff,
     terminal,
   } = useStore();
 
@@ -479,7 +346,7 @@ export function App() {
                               {!isCurrent && (
                                 <button
                                   className="app-btn"
-                                  style={{ padding: "2px 6px", fontSize: 10 }}
+                                  style={{ height: 20, padding: "0 6px", fontSize: 10 }}
                                   disabled={disabled}
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -487,13 +354,13 @@ export function App() {
                                   }}
                                   title="Checkout branch"
                                 >
-                                  Checkout
+                                  <Icon name="checkout" size={11} />
+                                  <span>Checkout</span>
                                 </button>
                               )}
                               {!isCurrent && (
                                 <button
-                                  className="app-btn danger"
-                                  style={{ padding: "2px 6px", fontSize: 10 }}
+                                  className="app-icon-btn danger"
                                   disabled={disabled}
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -501,7 +368,7 @@ export function App() {
                                   }}
                                   title="Delete branch"
                                 >
-                                  ✕
+                                  <Icon name="delete" size={12} />
                                 </button>
                               )}
                             </div>
@@ -727,245 +594,302 @@ export function App() {
               </span>
             </div>
 
-            <div style={{ flex: 1, overflowY: "auto", padding: 12, display: "flex", flexDirection: "column", gap: 12 }}>
-              {/* Working Tree Clean or Dirty Status */}
-              <div className="app-card" style={{ borderLeft: "3px solid var(--gfg-yellow)" }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-                  <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--gfg-yellow)" }}>
-                    Uncommitted Changes
-                  </span>
-                  <span className="app-badge">{data.status.files.length}</span>
-                </div>
-                <div style={{ fontSize: 11, color: "var(--gfg-text-secondary)" }}>
-                  {data.status.files.length === 0
-                    ? "Working directory clean."
-                    : `${data.status.files.length} file(s) modified.`}
-                </div>
-              </div>
-
+            <div style={{ flex: 1, overflowY: "auto", padding: 10, display: "flex", flexDirection: "column", gap: 10 }}>
               {/* Staged & Unstaged Groups */}
               {(["staged", "unstaged"] as const).map((group) => {
                 const staged = group === "staged";
-                const files = data.status.files
-                  .filter((file) =>
-                    staged
-                      ? file.index !== "." && file.kind !== "conflict"
-                      : file.worktree !== "." || file.kind === "conflict",
-                  )
-                  .filter(
-                    (file) =>
-                      !fileQuery || file.path.toLowerCase().includes(fileQuery.toLowerCase()),
-                  );
+                const allGroupFiles = data.status.files.filter((file) =>
+                  staged
+                    ? file.index !== "." && file.kind !== "conflict"
+                    : file.worktree !== "." || file.kind === "conflict",
+                );
+                const files = allGroupFiles.filter(
+                  (file) =>
+                    !fileQuery || file.path.toLowerCase().includes(fileQuery.toLowerCase()),
+                );
 
                 return (
-                  <div key={group} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 11, fontWeight: 600, color: "var(--gfg-text-tertiary)", textTransform: "uppercase" }}>
-                      <span>{staged ? "Staged" : "Unstaged"}</span>
-                      <span className="app-badge">{files.length}</span>
+                  <div key={group} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                    <div style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "2px 4px",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: "var(--gfg-text-secondary)",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.04em",
+                    }}>
+                      <span>{staged ? "Staged Changes" : "Changes"}</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                        {allGroupFiles.length > 0 && (
+                          <button
+                            type="button"
+                            className="app-icon-btn"
+                            disabled={disabled}
+                            onClick={() => void mutate({ action: staged ? "unstageAll" : "stageAll" })}
+                            title={staged ? "Unstage All Changes" : "Stage All Changes"}
+                          >
+                            <Icon name={staged ? "minus" : "plus"} size={14} />
+                          </button>
+                        )}
+                        <span className="app-badge">{files.length}</span>
+                      </div>
                     </div>
 
                     {!files.length ? (
                       <div style={{ fontSize: 11, color: "var(--gfg-text-tertiary)", padding: "2px 6px" }}>
-                        {staged ? "No files staged." : "No unstaged changes."}
+                        {staged ? "No staged changes." : "No unstaged changes."}
                       </div>
                     ) : (
-                      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                        {files.map((file) => (
-                          <li
-                            key={file.path}
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              padding: "4px 6px",
-                              background: "rgba(255, 255, 255, 0.03)",
-                              borderRadius: "var(--gfg-radius-sm)",
-                              border: "1px solid var(--gfg-border-subtle)",
-                              gap: 6,
-                            }}
-                          >
-                            <div style={{ display: "flex", alignItems: "center", minWidth: 0, flex: 1, gap: 5 }}>
-                              <span style={{
-                                fontFamily: "monospace",
-                                fontSize: 10,
-                                fontWeight: 700,
-                                width: 15,
-                                height: 15,
-                                display: "inline-flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                borderRadius: 3,
-                                background: file.kind === "conflict"
-                                  ? "var(--gfg-yellow-soft)"
-                                  : staged
-                                  ? "var(--gfg-green-soft)"
-                                  : "var(--gfg-orange-soft)",
-                                color: file.kind === "conflict"
-                                  ? "var(--gfg-yellow)"
-                                  : staged
-                                  ? "var(--gfg-green)"
-                                  : "var(--gfg-orange)",
-                                flexShrink: 0,
-                              }}>
-                                {file.kind === "conflict" ? "!" : file.worktree !== "." ? file.worktree : file.index}
-                              </span>
-                              <FileIcon filename={file.path} />
-                              <span style={{ fontSize: 11, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={file.path}>
-                                {file.path}
-                              </span>
-                            </div>
+                      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+                        {files.map((file) => {
+                          const lastSlash = file.path.lastIndexOf("/");
+                          const fileName = lastSlash >= 0 ? file.path.slice(lastSlash + 1) : file.path;
+                          const dirPath = lastSlash >= 0 ? file.path.slice(0, lastSlash) : "";
+                          const statusChar =
+                            file.kind === "conflict"
+                              ? "!"
+                              : file.kind === "untracked"
+                                ? "U"
+                                : staged
+                                  ? file.index
+                                  : file.worktree !== "."
+                                    ? file.worktree
+                                    : file.index;
+                          const statusColor =
+                            file.kind === "conflict" || statusChar === "D"
+                              ? "#f14c4c"
+                              : statusChar === "A" || statusChar === "U"
+                                ? "#73c991"
+                                : "#e2c08d";
 
-                            <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
-                              {file.kind === "conflict" && (
-                                <button
-                                  className="app-btn"
-                                  style={{ padding: "2px 6px", fontSize: 10, background: "var(--gfg-yellow-soft)", color: "var(--gfg-yellow)" }}
-                                  disabled={disabled}
-                                  onClick={() => setConflict(file.path)}
-                                >
-                                  Resolve
-                                </button>
-                              )}
-                              <button
-                                className="app-btn"
-                                style={{ padding: "2px 6px", fontSize: 10 }}
-                                disabled={disabled}
-                                onClick={() => mutate({ action: staged ? "unstage" : "stage", path: file.path })}
+                          return (
+                            <li key={file.path} className="app-file-row">
+                              <div
+                                onClick={() => void openDiff(file.path, staged)}
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  minWidth: 0,
+                                  flex: 1,
+                                  gap: 4,
+                                  cursor: "pointer",
+                                }}
+                                title={`${file.path} — Click to inspect changes`}
                               >
-                                {staged ? "Unstage" : "Stage"}
-                              </button>
-                            </div>
-                          </li>
-                        ))}
+                                <FileIcon filename={file.path} />
+                                <span style={{ fontSize: 12, color: "var(--vscode-foreground, #cccccc)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                  {fileName}
+                                </span>
+                                {dirPath && (
+                                  <span style={{ fontSize: 10.5, color: "var(--gfg-text-tertiary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                    {dirPath}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="app-file-actions">
+                                {file.kind === "conflict" && (
+                                  <button
+                                    type="button"
+                                    className="app-btn"
+                                    style={{ height: 20, padding: "0 6px", fontSize: 10, color: "#ffd60a", borderColor: "rgba(255, 214, 10, 0.35)" }}
+                                    disabled={disabled}
+                                    onClick={() => setConflict(file.path)}
+                                    title="Open 2-Panel Conflict Resolver"
+                                  >
+                                    <Icon name="merge" size={11} />
+                                    <span>Resolve</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  className="app-icon-btn"
+                                  disabled={disabled}
+                                  onClick={() => void openFile(file.path)}
+                                  title="Open File Preview"
+                                >
+                                  <Icon name="preview" size={13} />
+                                </button>
+                                {!staged && (
+                                  <button
+                                    type="button"
+                                    className="app-icon-btn danger"
+                                    disabled={disabled}
+                                    onClick={() =>
+                                      void mutate({
+                                        action: "discard",
+                                        path: file.path,
+                                        kind: file.kind,
+                                        originalPath: file.originalPath,
+                                      })
+                                    }
+                                    title="Discard Changes"
+                                  >
+                                    <Icon name="discard" size={13} />
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  className="app-icon-btn"
+                                  disabled={disabled}
+                                  onClick={() =>
+                                    void mutate({
+                                      action: staged ? "unstage" : "stage",
+                                      path: file.path,
+                                      originalPath: file.originalPath,
+                                    })
+                                  }
+                                  title={staged ? "Unstage Changes" : "Stage Changes"}
+                                >
+                                  <Icon name={staged ? "minus" : "plus"} size={13} />
+                                </button>
+                                <span
+                                  style={{
+                                    fontFamily: "monospace",
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    width: 14,
+                                    textAlign: "center",
+                                    color: statusColor,
+                                    userSelect: "none",
+                                  }}
+                                  title={`Git status: ${statusChar}`}
+                                >
+                                  {statusChar}
+                                </span>
+                              </div>
+                            </li>
+                          );
+                        })}
                       </ul>
                     )}
                   </div>
                 );
               })}
 
-              {/* Commit Composer */}
-              <form
-                className="app-card"
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 10,
-                  background: "var(--vscode-sideBar-background, #252526)",
-                  border: "1px solid var(--vscode-panel-border, rgba(255, 255, 255, 0.12))",
-                  borderRadius: 8,
-                  padding: "12px",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
-                }}
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (await mutate({ action: "commit", message, amend })) {
-                    setMessage("");
-                    setAmend(false);
-                  }
-                }}
-              >
-                <div style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: "var(--vscode-foreground, #cccccc)",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.05em",
-                }}>
-                  <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <Icon name="commit" />
-                    Commit Changes
-                  </span>
-                  {data.status.files.some(f => f.worktree === "staged") && (
-                    <span style={{
-                      fontSize: 10,
-                      fontWeight: 600,
-                      padding: "1px 6px",
-                      borderRadius: 10,
-                      background: "rgba(48, 209, 88, 0.2)",
-                      color: "#30d158",
-                      border: "1px solid rgba(48, 209, 88, 0.4)",
-                    }}>
-                      {data.status.files.filter(f => f.worktree === "staged").length} staged
-                    </span>
-                  )}
-                </div>
-
-                <div style={{ position: "relative" }}>
-                  <textarea
-                    placeholder="Type commit summary (Ctrl+Enter to commit)…"
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    onKeyDown={(e) => {
-                      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-                        e.preventDefault();
-                        if (!disabled && message.trim()) {
-                          void mutate({ action: "commit", message, amend }).then((ok) => {
-                            if (ok) {
-                              setMessage("");
-                              setAmend(false);
-                            }
-                          });
-                        }
+              {/* Clean VS Code Style Commit Composer */}
+              {(() => {
+                const stagedCount = data.status.files.filter(
+                  (f) => f.index !== "." && f.kind !== "conflict",
+                ).length;
+                return (
+                  <form
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 8,
+                      marginTop: 4,
+                      background: "var(--vscode-sideBarSectionHeader-background, rgba(255, 255, 255, 0.03))",
+                      border: "1px solid var(--gfg-border)",
+                      borderRadius: 6,
+                      padding: 10,
+                    }}
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (await mutate({ action: "commit", message, amend })) {
+                        setMessage("");
+                        setAmend(false);
                       }
                     }}
-                    style={{
-                      width: "100%",
-                      minHeight: 74,
-                      background: "var(--vscode-input-background, #1e1e1e)",
-                      border: "1px solid var(--vscode-input-border, rgba(255, 255, 255, 0.15))",
-                      borderRadius: 6,
-                      padding: "8px 10px",
-                      color: "var(--vscode-input-foreground, #ffffff)",
-                      fontFamily: "var(--vscode-font-family, inherit)",
-                      fontSize: 12,
-                      lineHeight: 1.45,
-                      resize: "vertical",
-                      outline: "none",
-                      boxShadow: "inset 0 1px 3px rgba(0, 0, 0, 0.3)",
-                      transition: "border-color 0.15s ease",
-                    }}
-                  />
-                </div>
-
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 2 }}>
-                  <label style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    fontSize: 11.5,
-                    color: "var(--vscode-descriptionForeground, #969696)",
-                    cursor: "pointer",
-                    userSelect: "none",
-                  }}>
-                    <input
-                      type="checkbox"
-                      checked={amend}
-                      disabled={!data.status.head}
-                      onChange={(e) => setAmend(e.target.checked)}
-                      style={{ accentColor: "var(--gfg-blue)", cursor: "pointer" }}
-                    />
-                    Amend previous
-                  </label>
-
-                  <button
-                    type="submit"
-                    className="app-btn primary"
-                    disabled={disabled || !message.trim() || (amend && !data.status.head)}
-                    style={{
-                      padding: "5px 14px",
-                      fontSize: 12,
-                      fontWeight: 600,
-                      borderRadius: 6,
-                      boxShadow: "0 2px 6px rgba(10, 132, 255, 0.3)",
-                    }}
                   >
-                    {amend ? "Amend Commit" : "Commit"}
-                  </button>
-                </div>
-              </form>
+                    <div style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: "var(--vscode-foreground, #cccccc)",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.04em",
+                    }}>
+                      <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <Icon name="commit" size={13} />
+                        Commit Changes
+                      </span>
+                      {stagedCount > 0 && (
+                        <span style={{
+                          fontSize: 10,
+                          fontWeight: 600,
+                          padding: "1px 6px",
+                          borderRadius: 3,
+                          background: "rgba(48, 209, 88, 0.16)",
+                          color: "#73c991",
+                          border: "1px solid rgba(48, 209, 88, 0.35)",
+                        }}>
+                          {stagedCount} staged
+                        </span>
+                      )}
+                    </div>
+
+                    <textarea
+                      placeholder="Message (Ctrl+Enter to commit)"
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
+                      onKeyDown={(e) => {
+                        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                          e.preventDefault();
+                          if (!disabled && message.trim()) {
+                            void mutate({ action: "commit", message, amend }).then((ok) => {
+                              if (ok) {
+                                setMessage("");
+                                setAmend(false);
+                              }
+                            });
+                          }
+                        }
+                      }}
+                      style={{
+                        width: "100%",
+                        minHeight: 72,
+                        background: "var(--vscode-input-background, #3c3c3c)",
+                        border: "1px solid var(--vscode-input-border, rgba(255, 255, 255, 0.14))",
+                        borderRadius: 4,
+                        padding: "7px 9px",
+                        color: "var(--vscode-input-foreground, #cccccc)",
+                        fontFamily: "var(--vscode-font-family, inherit)",
+                        fontSize: 12,
+                        lineHeight: 1.45,
+                        resize: "vertical",
+                        outline: "none",
+                      }}
+                    />
+
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <label style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 5,
+                        fontSize: 11,
+                        color: "var(--gfg-text-secondary)",
+                        cursor: "pointer",
+                        userSelect: "none",
+                      }}>
+                        <input
+                          type="checkbox"
+                          checked={amend}
+                          disabled={!data.status.head}
+                          onChange={(e) => setAmend(e.target.checked)}
+                          style={{ accentColor: "var(--gfg-blue)", cursor: "pointer" }}
+                        />
+                        Amend
+                      </label>
+
+                      <button
+                        type="submit"
+                        className="app-btn primary"
+                        disabled={disabled || !message.trim() || (amend && !data.status.head)}
+                        style={{ height: 26, padding: "0 12px", fontSize: 11.5, fontWeight: 600 }}
+                      >
+                        <Icon name="check" size={13} />
+                        <span>{amend ? "Amend" : "Commit"}</span>
+                      </button>
+                    </div>
+                  </form>
+                );
+              })()}
             </div>
           </aside>
         </main>
@@ -985,15 +909,25 @@ export function App() {
       {/* Status Bar */}
       <footer className="app-bottom-bar" style={{ fontSize: `${zoom}%` }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <span>● Commits: {visibleCommits.length}</span>
-          <span>● Branches: {localBranches.length}</span>
-          <span>● Changes: {data?.status.files.length ?? 0}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <Icon name="commit" size={12} /> Commits: {visibleCommits.length}
+          </span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <Icon name="branch" size={12} /> Branches: {localBranches.length}
+          </span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <Icon name="diff" size={12} /> Changes: {data?.status.files.length ?? 0}
+          </span>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-          <button className="app-btn" style={{ padding: "1px 6px", fontSize: 10 }} onClick={() => setZoom((v) => Math.max(80, v - 10))}>-</button>
-          <button className="app-btn" style={{ padding: "1px 6px", fontSize: 10 }} onClick={() => setZoom(100)}>{zoom}%</button>
-          <button className="app-btn" style={{ padding: "1px 6px", fontSize: 10 }} onClick={() => setZoom((v) => Math.min(130, v + 10))}>+</button>
+          <button className="app-icon-btn" title="Zoom Out" onClick={() => setZoom((v) => Math.max(80, v - 10))}>
+            <Icon name="minus" size={12} />
+          </button>
+          <button className="app-btn" style={{ height: 20, padding: "0 6px", fontSize: 10 }} onClick={() => setZoom(100)}>{zoom}%</button>
+          <button className="app-icon-btn" title="Zoom In" onClick={() => setZoom((v) => Math.min(130, v + 10))}>
+            <Icon name="plus" size={12} />
+          </button>
         </div>
       </footer>
     </>

@@ -1,4 +1,6 @@
 import { randomBytes } from "node:crypto";
+import { realpath } from "node:fs/promises";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import * as vscode from "vscode";
 import { GitService } from "./git/GitService.js";
 import { RepoWatcher } from "./git/RepoWatcher.js";
@@ -15,6 +17,7 @@ export class GraphPanel implements vscode.Disposable {
   private readonly subscriptions: vscode.Disposable[] = [];
   private readonly repos = new Map<string, Repo>();
   private readonly watched = new Map<string, Promise<RepoWatcher>>();
+  private readonly suppressWatchUntil = new Map<string, number>();
   private gitApi?: GitApi;
   private gitApiInitialization?: Promise<void>;
   private gitApiSubscriptions: vscode.Disposable[] = [];
@@ -114,17 +117,18 @@ export class GraphPanel implements vscode.Disposable {
                 ]
               : mutation.action === "deleteBranch"
                 ? [`Delete local branch ${mutation.name}?`, "Delete Branch"]
-                : mutation.action === "checkout"
-                  ? [`Switch to branch ${mutation.name}?`, "Switch Branch"]
-                  : mutation.action === "pull"
-                    ? ["Pull changes into the current branch?", "Pull"]
-                    : mutation.action === "resolve" &&
-                        /^(?:<{7}|={7}|>{7})(?: |$)/m.test(mutation.content)
-                      ? [
-                          "The file still contains conflict markers. Save and stage it anyway?",
-                          "Save and Stage",
-                        ]
-                      : undefined;
+                : mutation.action === "discard"
+                  ? [
+                      `Discard changes in ${mutation.path}? This cannot be undone.`,
+                      "Discard Changes",
+                    ]
+                  : mutation.action === "resolve" &&
+                      /^(?:<{7}|={7}|>{7})(?: |$)/m.test(mutation.content)
+                    ? [
+                        "The file still contains conflict markers. Save and stage it anyway?",
+                        "Save and Stage",
+                      ]
+                    : undefined;
         if (prompt) {
           const [message, confirm] = prompt;
           if (
@@ -142,7 +146,13 @@ export class GraphPanel implements vscode.Disposable {
             return;
           }
         }
-        output = await this.git.mutate(repo.id, mutation, signal);
+        // Prevent RepoWatcher from firing a redundant snapshot right after our own mutation
+        this.suppressWatchUntil.set(repo.id, Date.now() + 60_000);
+        try {
+          output = await this.git.mutate(repo.id, mutation, signal);
+        } finally {
+          this.suppressWatchUntil.set(repo.id, Date.now() + 900);
+        }
       } else {
         const repo = this.repos.get(value.input.repo);
         if (!repo) throw new Error("This repository is no longer available.");
@@ -154,6 +164,26 @@ export class GraphPanel implements vscode.Disposable {
             })
             .show();
           output = true;
+        } else if (value.type === "openFile") {
+          const fullPath = await this.safeRepoFile(repo.id, value.input.path);
+          await vscode.window.showTextDocument(vscode.Uri.file(fullPath), {
+            preview: true,
+          });
+          output = true;
+        } else if (value.type === "openDiff") {
+          const fullPath = await this.safeRepoFile(repo.id, value.input.path);
+          const fileUri = vscode.Uri.file(fullPath);
+          try {
+            await vscode.commands.executeCommand("git.openChange", fileUri);
+          } catch {
+            await vscode.window.showTextDocument(fileUri, { preview: true });
+          }
+          output = true;
+        } else if (value.type === "status") {
+          const status = await this.git.statusOnly(repo.id, signal);
+          signal.throwIfAborted();
+          this.updateStatus(status);
+          output = status;
         } else if (value.type === "details") {
           output = await this.git.details(repo.id, value.input.sha, signal);
         } else if (value.type === "conflict") {
@@ -225,13 +255,26 @@ export class GraphPanel implements vscode.Disposable {
     return this.gitApiInitialization;
   }
 
+  private async safeRepoFile(repo: string, filePath: string): Promise<string> {
+    const root = await realpath(repo);
+    const fullPath = resolve(root, filePath);
+    const rel = relative(root, fullPath);
+    if (!rel || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+      throw new Error("Invalid repository file path.");
+    }
+    return fullPath;
+  }
+
   private watch(repo: string): Promise<RepoWatcher> {
     const current = this.watched.get(repo);
     if (current) return current;
     const signal = this.lifetime.signal;
     const pending = this.git.watchPaths(repo, signal).then((paths) => {
       signal.throwIfAborted();
-      return new RepoWatcher(paths, repo, () => this.refresh(repo));
+      return new RepoWatcher(paths, repo, () => {
+        if (Date.now() < (this.suppressWatchUntil.get(repo) ?? 0)) return;
+        this.refresh(repo);
+      });
     });
     this.watched.set(repo, pending);
     void pending.catch(() => {

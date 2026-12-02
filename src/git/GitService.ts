@@ -8,6 +8,7 @@ import type {
   Mutation,
   Page,
   Snapshot,
+  Status,
 } from "../shared/messages.js";
 import { parseBranches, parseLog, parseStatus } from "./parsers.js";
 
@@ -167,39 +168,41 @@ export class GitService {
     return this.queued(repo, signal, async () => {
       if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(sha))
         throw new Error("Invalid commit ID.");
-      const metadata = await this.run(
-        repo,
-        [
-          "show",
-          "-s",
-          "--no-show-signature",
-          "--format=%an <%ae>%x00%cn <%ce>%x00%aI%x00%cI%x00%P%x00%B",
-          sha,
-          "--",
-        ],
-        signal,
-      );
+      const [metadata, diff] = await Promise.all([
+        this.run(
+          repo,
+          [
+            "show",
+            "-s",
+            "--no-show-signature",
+            "--format=%an <%ae>%x00%cn <%ce>%x00%aI%x00%cI%x00%P%x00%B",
+            sha,
+            "--",
+          ],
+          signal,
+        ),
+        this.run(
+          repo,
+          [
+            "show",
+            "--first-parent",
+            "-m",
+            "--format=",
+            "--stat",
+            "--patch",
+            "--no-color",
+            "--no-ext-diff",
+            "--no-textconv",
+            sha,
+            "--",
+          ],
+          signal,
+        ),
+      ]);
       const [author, committer, date, commitDate, parents, message] =
         metadata.split("\0");
       if (message === undefined)
         throw new Error("Unexpected Git commit format.");
-      const diff = await this.run(
-        repo,
-        [
-          "show",
-          "--first-parent",
-          "-m",
-          "--format=",
-          "--stat",
-          "--patch",
-          "--no-color",
-          "--no-ext-diff",
-          "--no-textconv",
-          sha,
-          "--",
-        ],
-        signal,
-      );
       return {
         author,
         committer,
@@ -280,23 +283,31 @@ export class GitService {
     });
   }
 
+  private async fetchStatus(repo: string, signal: AbortSignal): Promise<Status> {
+    return parseStatus(
+      await this.run(
+        repo,
+        [
+          "status",
+          "--porcelain=v2",
+          "--branch",
+          "-z",
+          "--untracked-files=all",
+        ],
+        signal,
+      ),
+    );
+  }
+
+  statusOnly(repo: string, signal: AbortSignal): Promise<Status> {
+    return this.queued(repo, signal, () => this.fetchStatus(repo, signal));
+  }
+
   snapshot(repo: string, size: number, signal: AbortSignal): Promise<Snapshot> {
     return this.queued(repo, signal, async () => {
-      const status = parseStatus(
-        await this.run(
-          repo,
-          [
-            "status",
-            "--porcelain=v2",
-            "--branch",
-            "-z",
-            "--untracked-files=all",
-          ],
-          signal,
-        ),
-      );
-      const branches = parseBranches(
-        await this.run(
+      const [status, branchesRaw, history] = await Promise.all([
+        this.fetchStatus(repo, signal),
+        this.run(
           repo,
           [
             "for-each-ref",
@@ -307,8 +318,9 @@ export class GitService {
           ],
           signal,
         ),
-      );
-      const history = await this.page(repo, 0, size, signal);
+        this.page(repo, 0, size, signal),
+      ]);
+      const branches = parseBranches(branchesRaw);
       return { status, branches, ...history };
     });
   }
@@ -320,42 +332,101 @@ export class GitService {
   ): Promise<boolean> {
     return this.queued(repo, signal, async () => {
       switch (mutation.action) {
-        case "stage":
-        case "unstage": {
-          const status = parseStatus(
-            await this.run(
-              repo,
-              [
-                "status",
-                "--porcelain=v2",
-                "--branch",
-                "-z",
-                "--untracked-files=all",
-              ],
-              signal,
-            ),
+        case "stage": {
+          const paths = mutation.originalPath
+            ? [mutation.path, mutation.originalPath]
+            : [mutation.path];
+          await this.run(
+            repo,
+            ["--literal-pathspecs", "add", "-A", "--", ...paths],
+            signal,
           );
-          const file = status.files.find(({ path }) => path === mutation.path);
-          if (!file)
-            throw new Error("This file is no longer listed in Git status.");
-          const paths = [file.path];
-          if (file.originalPath) paths.push(file.originalPath);
-          if (mutation.action === "stage") {
-            await this.run(
-              repo,
-              ["--literal-pathspecs", "add", "-A", "--", ...paths],
-              signal,
-            );
-          } else if (status.head) {
+          break;
+        }
+        case "unstage": {
+          const paths = mutation.originalPath
+            ? [mutation.path, mutation.originalPath]
+            : [mutation.path];
+          try {
             await this.run(
               repo,
               ["--literal-pathspecs", "restore", "--staged", "--", ...paths],
               signal,
             );
+          } catch (error) {
+            // Unborn HEAD fails `restore --staged`; fall back to `rm --cached`
+            if (
+              error instanceof GitError &&
+              /(?:unborn|HEAD|not a valid object name|does not have any commits)/i.test(
+                error.stderr,
+              )
+            ) {
+              await this.run(
+                repo,
+                ["--literal-pathspecs", "rm", "--cached", "-f", "--", ...paths],
+                signal,
+              );
+            } else {
+              throw error;
+            }
+          }
+          break;
+        }
+        case "stageAll": {
+          await this.run(repo, ["add", "-A"], signal);
+          break;
+        }
+        case "unstageAll": {
+          try {
+            await this.run(repo, ["restore", "--staged", "--", "."], signal);
+          } catch (error) {
+            if (
+              error instanceof GitError &&
+              /(?:unborn|HEAD|not a valid object name|does not have any commits)/i.test(
+                error.stderr,
+              )
+            ) {
+              await this.run(
+                repo,
+                ["rm", "--cached", "-r", "-f", "--", "."],
+                signal,
+              );
+            } else {
+              throw error;
+            }
+          }
+          break;
+        }
+        case "discard": {
+          let kind = mutation.kind;
+          if (!kind) {
+            const scoped = parseStatus(
+              await this.run(
+                repo,
+                [
+                  "--literal-pathspecs",
+                  "status",
+                  "--porcelain=v2",
+                  "-z",
+                  "--untracked-files=all",
+                  "--",
+                  mutation.path,
+                ],
+                signal,
+              ),
+            );
+            kind = scoped.files.find(({ path }) => path === mutation.path)?.kind;
+          }
+          if (kind === "untracked") {
+            await this.run(
+              repo,
+              ["--literal-pathspecs", "clean", "-f", "-d", "--", mutation.path],
+              signal,
+            );
           } else {
             await this.run(
               repo,
-              ["--literal-pathspecs", "rm", "--cached", "-f", "--", ...paths],
+              ["--literal-pathspecs", "restore", "--worktree", "--", mutation.path],
               signal,
             );
           }
@@ -449,30 +520,30 @@ export class GitService {
               signal,
             )
           ).trim();
-          await this.run(
-            repo,
-            [
-              "rev-parse",
-              "--abbrev-ref",
-              "--symbolic-full-name",
-              "@{upstream}",
-            ],
-            signal,
-          );
-          const remote = (
-            await this.run(
+          const [, remoteRaw, refRaw] = await Promise.all([
+            this.run(
+              repo,
+              [
+                "rev-parse",
+                "--abbrev-ref",
+                "--symbolic-full-name",
+                "@{upstream}",
+              ],
+              signal,
+            ),
+            this.run(
               repo,
               ["config", "--get", `branch.${branch}.remote`],
               signal,
-            )
-          ).trim();
-          const ref = (
-            await this.run(
+            ),
+            this.run(
               repo,
               ["config", "--get", `branch.${branch}.merge`],
               signal,
-            )
-          ).trim();
+            ),
+          ]);
+          const remote = remoteRaw.trim();
+          const ref = refRaw.trim();
           if (!remote || !ref.startsWith("refs/heads/"))
             throw new Error("The current branch has no valid upstream.");
           await this.run(repo, ["push", "--", remote, `HEAD:${ref}`], signal);

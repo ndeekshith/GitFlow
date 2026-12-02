@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ConflictContents, Mutation } from "../../../src/shared/messages";
 import { request } from "../store";
+import { Icon } from "./Icon";
 
 interface ConflictBlock {
   id: number;
@@ -150,95 +151,94 @@ export function ConflictEditor({
   };
 
   return (
-    <div className="apple-conflict-modal-overlay">
-      <div className="apple-conflict-window">
+    <div className="app-conflict-modal-overlay">
+      <div className="app-conflict-window">
         {/* Modal Window Titlebar */}
-        <div className="apple-conflict-header">
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div className="apple-traffic-lights">
-              <div className="apple-light close" onClick={close} style={{ cursor: "pointer" }} />
-              <div className="apple-light minimize" />
-              <div className="apple-light maximize" />
-            </div>
+        <div className="app-conflict-header">
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <Icon name="merge" size={16} style={{ color: "var(--gfg-yellow)" }} />
             <div>
               <span style={{ fontSize: 13, fontWeight: 700, color: "#fff" }}>
                 Merge Conflict Resolution
               </span>
-              <span style={{ fontSize: 11, color: "var(--apple-text-secondary)", marginLeft: 8 }}>
+              <span style={{ fontSize: 11, color: "var(--gfg-text-secondary)", marginLeft: 8 }}>
                 {path}
               </span>
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             {parsed.hasMarkers && (
               <>
                 <button
                   type="button"
-                  className="apple-btn"
+                  className="app-btn"
                   onClick={takeCurrent}
                   title="Accept all local changes (Current branch)"
                 >
-                  Accept Current (Left)
+                  <Icon name="check" size={13} />
+                  <span>Accept Current</span>
                 </button>
                 <button
                   type="button"
-                  className="apple-btn"
+                  className="app-btn"
                   onClick={takeIncoming}
                   title="Accept all incoming changes"
                 >
-                  Accept Incoming (Right)
+                  <Icon name="check" size={13} />
+                  <span>Accept Incoming</span>
                 </button>
               </>
             )}
             <button
               type="button"
-              className="apple-btn primary"
+              className="app-btn primary"
               disabled={saving}
               onClick={handleSave}
             >
-              {saving ? "Resolving…" : "Save & Stage Conflict"}
+              <Icon name="resolve" size={13} />
+              <span>{saving ? "Resolving…" : "Save & Stage Conflict"}</span>
             </button>
             <button
               type="button"
-              className="apple-btn"
+              className="app-btn"
               disabled={saving}
               onClick={close}
             >
-              Cancel
+              <Icon name="close" size={13} />
+              <span>Cancel</span>
             </button>
           </div>
         </div>
 
         {error && (
-          <div style={{ padding: "8px 20px", background: "var(--apple-red-soft)", color: "var(--apple-red)" }}>
+          <div style={{ padding: "8px 20px", background: "var(--gfg-red-soft)", color: "var(--gfg-red)" }}>
             {error}
           </div>
         )}
 
         {/* 2 PANELS: Current vs Incoming Comparison */}
-        <div className="apple-conflict-panels-grid">
+        <div className="app-conflict-panels-grid">
           {/* Panel 1: Current / Local (HEAD) */}
-          <div className="apple-conflict-panel">
-            <div className="apple-conflict-panel-header current">
+          <div className="app-conflict-panel">
+            <div className="app-conflict-panel-header current">
               <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 600 }}>
-                <span>●</span>
+                <Icon name="branch" size={13} />
                 <span>Current Changes (Ours / Local)</span>
               </div>
               <button
                 type="button"
-                className="apple-btn"
-                style={{ padding: "2px 8px", fontSize: 11 }}
+                className="app-btn"
                 onClick={takeCurrent}
               >
                 Use Current
               </button>
             </div>
-            <div className="apple-conflict-panel-body">
+            <div className="app-conflict-panel-body">
               {parsed.hasMarkers ? (
                 parsed.cleanHead
               ) : (
-                <span style={{ color: "var(--apple-text-tertiary)" }}>
+                <span style={{ color: "var(--gfg-text-tertiary)" }}>
                   {file?.content || "Loading file content…"}
                 </span>
               )}
@@ -246,26 +246,25 @@ export function ConflictEditor({
           </div>
 
           {/* Panel 2: Incoming / Remote */}
-          <div className="apple-conflict-panel">
-            <div className="apple-conflict-panel-header incoming">
+          <div className="app-conflict-panel">
+            <div className="app-conflict-panel-header incoming">
               <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 600 }}>
-                <span>●</span>
+                <Icon name="remote" size={13} />
                 <span>Incoming Changes (Theirs / Remote)</span>
               </div>
               <button
                 type="button"
-                className="apple-btn"
-                style={{ padding: "2px 8px", fontSize: 11 }}
+                className="app-btn"
                 onClick={takeIncoming}
               >
                 Use Incoming
               </button>
             </div>
-            <div className="apple-conflict-panel-body">
+            <div className="app-conflict-panel-body">
               {parsed.hasMarkers ? (
                 parsed.cleanIncoming
               ) : (
-                <span style={{ color: "var(--apple-text-tertiary)" }}>
+                <span style={{ color: "var(--gfg-text-tertiary)" }}>
                   {file?.content || "Loading file content…"}
                 </span>
               )}
@@ -274,12 +273,12 @@ export function ConflictEditor({
         </div>
 
         {/* Bottom Result Editor Dock */}
-        <div className="apple-conflict-result-dock">
+        <div className="app-conflict-result-dock">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--apple-text-primary)" }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--gfg-text-primary)" }}>
               Resolved Output (Editable):
             </span>
-            <span style={{ fontSize: 11, color: "var(--apple-text-tertiary)" }}>
+            <span style={{ fontSize: 11, color: "var(--gfg-text-tertiary)" }}>
               Make any final edits or adjust combinations directly below before saving.
             </span>
           </div>
