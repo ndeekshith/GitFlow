@@ -4,8 +4,33 @@ import { GitService } from "./git/GitService.js";
 import type { Status } from "./shared/messages.js";
 
 export function activate(context: vscode.ExtensionContext) {
-  const git = new GitService(() =>
-    vscode.workspace.getConfiguration("gitflowGraph").get("gitPath", "git"),
+  const askCredential = async (prompt: string): Promise<string | undefined> => {
+    if (/github\.com/i.test(prompt)) {
+      try {
+        const session = await vscode.authentication.getSession(
+          "github",
+          ["repo"],
+          { createIfNone: true },
+        );
+        if (session) {
+          return /username/i.test(prompt)
+            ? "x-access-token"
+            : session.accessToken;
+        }
+      } catch {
+        // Fall back to InputBox if GitHub auth is unavailable or declined
+      }
+    }
+    return vscode.window.showInputBox({
+      prompt: prompt.replace(/:\s*$/, ""),
+      password: /password|token|passphrase/i.test(prompt),
+      ignoreFocusOut: true,
+    });
+  };
+
+  const git = new GitService(
+    () => vscode.workspace.getConfiguration("gitflowGraph").get("gitPath", "git"),
+    askCredential,
   );
   const statusBar = vscode.window.createStatusBarItem(
     vscode.StatusBarAlignment.Left,

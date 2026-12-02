@@ -7,6 +7,7 @@ import { RepoWatcher } from "./git/RepoWatcher.js";
 import { collectRepos } from "./git/discoverRepos.js";
 import {
   isRequest,
+  type Mutation,
   type Repo,
   type Reply,
   type Status,
@@ -122,13 +123,18 @@ export class GraphPanel implements vscode.Disposable {
                       `Discard changes in ${mutation.path}? This cannot be undone.`,
                       "Discard Changes",
                     ]
-                  : mutation.action === "resolve" &&
-                      /^(?:<{7}|={7}|>{7})(?: |$)/m.test(mutation.content)
+                  : mutation.action === "revert"
                     ? [
-                        "The file still contains conflict markers. Save and stage it anyway?",
-                        "Save and Stage",
+                        `Revert commit ${mutation.sha.slice(0, 7)}? This creates a new commit undoing its changes.`,
+                        "Revert Commit",
                       ]
-                    : undefined;
+                    : mutation.action === "resolve" &&
+                        /^(?:<{7}|={7}|>{7})(?: |$)/m.test(mutation.content)
+                      ? [
+                          "The file still contains conflict markers. Save and stage it anyway?",
+                          "Save and Stage",
+                        ]
+                      : undefined;
         if (prompt) {
           const [message, confirm] = prompt;
           if (
@@ -152,6 +158,9 @@ export class GraphPanel implements vscode.Disposable {
           output = await this.git.mutate(repo.id, mutation, signal);
         } finally {
           this.suppressWatchUntil.set(repo.id, Date.now() + 900);
+        }
+        if (output && mutation.action !== "stage" && mutation.action !== "unstage") {
+          void vscode.window.showInformationMessage(this.successMessage(mutation));
         }
       } else {
         const repo = this.repos.get(value.input.repo);
@@ -253,6 +262,53 @@ export class GraphPanel implements vscode.Disposable {
       throw error;
     });
     return this.gitApiInitialization;
+  }
+
+  private successMessage(mutation: Mutation): string {
+    switch (mutation.action) {
+      case "push":
+        return mutation.setUpstream
+          ? "Branch published & pushed with upstream set."
+          : "Push is successful.";
+      case "pull":
+        return "Pull is successful.";
+      case "commit":
+        return mutation.amend
+          ? "Commit amended successfully."
+          : "Commit is successful.";
+      case "revert":
+        return `Revert of commit ${mutation.sha.slice(0, 7)} is successful.`;
+      case "checkout":
+        return `Switched to branch '${mutation.name}' successfully.`;
+      case "checkoutCommit":
+        return `Checked out commit ${mutation.sha.slice(0, 7)} successfully.`;
+      case "branch":
+        return `Branch '${mutation.name}' created successfully.`;
+      case "createBranch":
+        return `Created and checked out branch '${mutation.name}'.`;
+      case "deleteBranch":
+        return `Branch '${mutation.name}' deleted successfully.`;
+      case "tag":
+        return `Tag '${mutation.name}' created successfully.`;
+      case "stash":
+        return "Stash is successful.";
+      case "stashPop":
+        return "Pop stash is successful.";
+      case "merge":
+        return `Merged '${mutation.source}' into '${mutation.target}' successfully.`;
+      case "resolve":
+        return `Resolved and staged conflict in ${mutation.path}.`;
+      case "discard":
+        return `Discarded changes in ${mutation.path}.`;
+      case "stageAll":
+        return "Staged all changes successfully.";
+      case "unstageAll":
+        return "Unstaged all changes successfully.";
+      case "stage":
+        return `Staged ${mutation.path}.`;
+      case "unstage":
+        return `Unstaged ${mutation.path}.`;
+    }
   }
 
   private async safeRepoFile(repo: string, filePath: string): Promise<string> {

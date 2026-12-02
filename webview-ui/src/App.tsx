@@ -14,10 +14,12 @@ export function App() {
     paging,
     writing,
     error,
+    notice,
     refresh,
     selectRepo,
     more,
     dismiss,
+    dismissNotice,
     mutate,
     openFile,
     openDiff,
@@ -38,6 +40,8 @@ export function App() {
   const [zoom, setZoom] = useState(100);
   const [branchQuery, setBranchQuery] = useState("");
   const [fileQuery, setFileQuery] = useState("");
+  const [showCreateBranch, setShowCreateBranch] = useState(false);
+  const [newBranchName, setNewBranchName] = useState("");
 
   const [localExpanded, setLocalExpanded] = useState(true);
   const [remoteExpanded, setRemoteExpanded] = useState(true);
@@ -52,6 +56,8 @@ export function App() {
   const localBranches = data?.branches.filter((item) => !item.remote) ?? [];
   const remoteBranches = data?.branches.filter((item) => item.remote) ?? [];
   const currentBranch = data?.status.branch ?? "";
+  const activeBranchObj = localBranches.find((item) => item.name === currentBranch);
+  const hasUpstream = Boolean(activeBranchObj?.upstream);
 
   const authors = [
     ...new Set(
@@ -162,9 +168,15 @@ export function App() {
 
           <button
             className="app-segmented-btn"
-            disabled={!data || disabled}
-            onClick={() => void mutate({ action: "push" })}
-            title="Push commits to remote"
+            disabled={!data || disabled || !currentBranch}
+            onClick={() => void mutate({ action: "push", setUpstream: !hasUpstream })}
+            title={
+              !currentBranch
+                ? "Checkout a branch before pushing"
+                : hasUpstream
+                  ? "Push commits to upstream remote"
+                  : `Publish '${currentBranch}' and set upstream on remote`
+            }
           >
             <Icon name="push" />
             <span>Push</span>
@@ -251,7 +263,7 @@ export function App() {
       {/* Error Banner */}
       {error && (
         <div style={{
-          padding: "8px 16px",
+          padding: "7px 16px",
           background: "var(--gfg-red-soft)",
           borderBottom: "1px solid rgba(255, 69, 58, 0.3)",
           color: "var(--gfg-red)",
@@ -263,6 +275,22 @@ export function App() {
           <span>{error}</span>
           <button className="app-btn" onClick={dismiss} style={{ padding: "2px 8px", fontSize: 11 }}>
             Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Appearing Small Success Popup Box */}
+      {notice && (
+        <div className="app-toast-box" role="status" aria-live="polite">
+          <Icon name="check" size={14} style={{ color: "#3fb950" }} />
+          <span style={{ flex: 1, lineHeight: 1.35 }}>{notice}</span>
+          <button
+            type="button"
+            className="app-icon-btn"
+            onClick={dismissNotice}
+            title="Dismiss notification"
+          >
+            <Icon name="close" size={12} />
           </button>
         </div>
       )}
@@ -284,7 +312,7 @@ export function App() {
             style={{ width: leftWidth }}
             aria-label="Branches & Remotes"
           >
-            <div className="app-sidebar-search">
+            <div className="app-sidebar-search" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div className="app-search-field">
                 <Icon name="search" />
                 <input
@@ -294,6 +322,72 @@ export function App() {
                   onChange={(e) => setBranchQuery(e.target.value)}
                 />
               </div>
+
+              <button
+                type="button"
+                className="app-btn"
+                style={{ width: "100%", justifyContent: "center", fontSize: 11 }}
+                disabled={disabled}
+                onClick={() => setShowCreateBranch((v) => !v)}
+                title="Create a new branch and switch to it"
+              >
+                <Icon name="plus" size={12} />
+                <span>Create & Checkout Branch</span>
+              </button>
+
+              {showCreateBranch && (
+                <form
+                  style={{ display: "flex", flexDirection: "column", gap: 5, paddingTop: 2 }}
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const trimmed = newBranchName.trim();
+                    if (!trimmed) return;
+                    if (await mutate({ action: "createBranch", name: trimmed })) {
+                      setNewBranchName("");
+                      setShowCreateBranch(false);
+                    }
+                  }}
+                >
+                  <input
+                    autoFocus
+                    placeholder="New branch name…"
+                    value={newBranchName}
+                    onChange={(e) => setNewBranchName(e.target.value)}
+                    style={{
+                      width: "100%",
+                      background: "var(--vscode-input-background, #3c3c3c)",
+                      border: "1px solid var(--vscode-input-border, rgba(255, 255, 255, 0.14))",
+                      borderRadius: 4,
+                      padding: "4px 8px",
+                      color: "var(--vscode-input-foreground, #cccccc)",
+                      fontSize: 11.5,
+                      outline: "none",
+                    }}
+                  />
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <button
+                      type="submit"
+                      className="app-btn primary"
+                      style={{ flex: 1, fontSize: 11 }}
+                      disabled={disabled || !newBranchName.trim()}
+                    >
+                      <Icon name="checkout" size={11} />
+                      <span>Create & Checkout</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="app-btn"
+                      style={{ fontSize: 11 }}
+                      onClick={() => {
+                        setShowCreateBranch(false);
+                        setNewBranchName("");
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
 
             {/* Branches List */}

@@ -66,11 +66,9 @@ export function CommitDetails({
 
   const handleRevertCommit = async () => {
     if (!mutate) return;
-    if (confirm(`Are you sure you want to revert commit ${sha.slice(0, 7)}?`)) {
-      setActionMsg("Reverting commit…");
-      const ok = await mutate({ action: "revert", sha });
-      setActionMsg(ok ? "Reverted successfully" : "Revert failed");
-    }
+    setActionMsg("Reverting commit…");
+    const ok = await mutate({ action: "revert", sha });
+    setActionMsg(ok ? "Reverted successfully" : "Revert cancelled or failed");
   };
 
   const handleCreateTag = async (e: React.FormEvent) => {

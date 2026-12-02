@@ -37,6 +37,7 @@ interface State {
   paging: boolean;
   writing: boolean;
   error?: string;
+  notice?: string;
   refresh: () => Promise<void>;
   selectRepo: (repo: string) => Promise<void>;
   refreshStatus: (repo?: string) => Promise<void>;
@@ -46,7 +47,55 @@ interface State {
   openDiff: (path: string, staged: boolean) => Promise<void>;
   terminal: () => Promise<void>;
   dismiss: () => void;
+  dismissNotice: () => void;
 }
+
+function successText(mutation: Mutation): string {
+  switch (mutation.action) {
+    case "push":
+      return mutation.setUpstream
+        ? "Branch published & pushed with upstream set."
+        : "Push is successful.";
+    case "pull":
+      return "Pull is successful.";
+    case "commit":
+      return mutation.amend ? "Commit amended successfully." : "Commit is successful.";
+    case "revert":
+      return `Revert of ${mutation.sha.slice(0, 7)} is successful.`;
+    case "checkout":
+      return `Switched to branch '${mutation.name}' successfully.`;
+    case "checkoutCommit":
+      return `Checked out commit ${mutation.sha.slice(0, 7)} successfully.`;
+    case "branch":
+      return `Branch '${mutation.name}' created successfully.`;
+    case "createBranch":
+      return `Created and checked out '${mutation.name}'.`;
+    case "deleteBranch":
+      return `Branch '${mutation.name}' deleted successfully.`;
+    case "tag":
+      return `Tag '${mutation.name}' created successfully.`;
+    case "stash":
+      return "Stash is successful.";
+    case "stashPop":
+      return "Pop stash is successful.";
+    case "merge":
+      return `Merged '${mutation.source}' into '${mutation.target}' successfully.`;
+    case "resolve":
+      return `Resolved conflict in ${mutation.path}.`;
+    case "discard":
+      return `Discarded changes in ${mutation.path}.`;
+    case "stageAll":
+      return "Staged all changes successfully.";
+    case "unstageAll":
+      return "Unstaged all changes successfully.";
+    case "stage":
+      return `Staged ${mutation.path}.`;
+    case "unstage":
+      return `Unstaged ${mutation.path}.`;
+  }
+}
+
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
 const WORKING_TREE_ACTIONS = new Set<Mutation["action"]>([
   "stage",
@@ -142,6 +191,11 @@ export const useStore = create<State>((set, get) => ({
         } else {
           await get().selectRepo(repo);
         }
+        clearTimeout(noticeTimer);
+        set({ notice: successText(mutation) });
+        noticeTimer = setTimeout(() => {
+          set({ notice: undefined });
+        }, 3500);
       }
       return applied;
     } catch (error) {
@@ -194,6 +248,10 @@ export const useStore = create<State>((set, get) => ({
     }
   },
   dismiss: () => set({ error: undefined }),
+  dismissNotice: () => {
+    clearTimeout(noticeTimer);
+    set({ notice: undefined });
+  },
 }));
 
 window.addEventListener("message", ({ data }: MessageEvent<HostMessage>) => {

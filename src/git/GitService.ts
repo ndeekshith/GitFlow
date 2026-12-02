@@ -1,7 +1,9 @@
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
-import { lstat, open, realpath } from "node:fs/promises";
-import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import { createHash, randomBytes } from "node:crypto";
+import { lstat, mkdtemp, open, realpath, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type {
   CommitDetails,
   ConflictContents,
@@ -25,16 +27,22 @@ class GitError extends Error {
   }
 }
 
+export type CredentialPrompt = (prompt: string) => Promise<string | undefined>;
+
 export class GitService {
   private readonly queue = new Map<string, Promise<void>>();
 
-  constructor(private readonly executable: () => string) {}
+  constructor(
+    private readonly executable: () => string,
+    private readonly askCredential?: CredentialPrompt,
+  ) {}
 
   private run(
     cwd: string,
     args: string[],
     signal: AbortSignal,
     input?: string,
+    extraEnv?: Record<string, string>,
   ): Promise<string> {
     signal.throwIfAborted();
     return new Promise((resolve, reject) => {
@@ -48,6 +56,7 @@ export class GitService {
           LC_ALL: "C",
           GIT_TERMINAL_PROMPT: "0",
           GIT_OPTIONAL_LOCKS: "0",
+          ...extraEnv,
         },
       });
       let output = "";
@@ -126,7 +135,9 @@ export class GitService {
         [
           "log",
           "--topo-order",
-          "--all",
+          "--branches",
+          "--remotes",
+          "--tags",
           "--parents",
           "--no-show-signature",
           "--no-notes",
@@ -465,6 +476,19 @@ export class GitService {
           );
           break;
         }
+        case "createBranch": {
+          const name = mutation.name.trim();
+          if (!name || name.startsWith("-") || name === "HEAD") {
+            throw new Error("Enter a valid branch name.");
+          }
+          await this.run(
+            repo,
+            ["check-ref-format", `refs/heads/${name}`],
+            signal,
+          );
+          await this.run(repo, ["switch", "-c", name], signal);
+          break;
+        }
         case "checkout":
         case "deleteBranch": {
           await this.localBranch(repo, mutation.name, signal);
@@ -509,48 +533,123 @@ export class GitService {
           if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(mutation.sha)) {
             throw new Error("Invalid commit SHA.");
           }
-          await this.run(repo, ["revert", "--no-edit", mutation.sha], signal);
-          break;
-        }
-        case "push": {
-          const branch = (
+          const line = (
             await this.run(
               repo,
-              ["symbolic-ref", "--quiet", "--short", "HEAD"],
+              ["rev-list", "--parents", "-n", "1", mutation.sha, "--"],
               signal,
             )
           ).trim();
-          const [, remoteRaw, refRaw] = await Promise.all([
+          const parts = line ? line.split(/\s+/) : [];
+          const args =
+            parts.length > 2
+              ? ["revert", "--no-edit", "-m", "1", mutation.sha]
+              : ["revert", "--no-edit", mutation.sha];
+          await this.run(repo, args, signal);
+          break;
+        }
+        case "push": {
+          let branch = "";
+          try {
+            branch = (
+              await this.run(
+                repo,
+                ["symbolic-ref", "--quiet", "--short", "HEAD"],
+                signal,
+              )
+            ).trim();
+          } catch {
+            throw new Error(
+              "Cannot push from a detached HEAD. Checkout or create a branch first.",
+            );
+          }
+          if (!branch) {
+            throw new Error(
+              "Cannot push from a detached HEAD. Checkout or create a branch first.",
+            );
+          }
+
+          let remote = "";
+          let ref = "";
+          try {
+            const [, remoteRaw, refRaw] = await Promise.all([
+              this.run(
+                repo,
+                [
+                  "rev-parse",
+                  "--abbrev-ref",
+                  "--symbolic-full-name",
+                  "@{upstream}",
+                ],
+                signal,
+              ),
+              this.run(
+                repo,
+                ["config", "--get", `branch.${branch}.remote`],
+                signal,
+              ),
+              this.run(
+                repo,
+                ["config", "--get", `branch.${branch}.merge`],
+                signal,
+              ),
+            ]);
+            remote = remoteRaw.trim();
+            ref = refRaw.trim();
+          } catch {
+            // No upstream configured yet for this branch
+          }
+
+          if (remote && ref.startsWith("refs/heads/")) {
+            await this.withAskpass((askpassEnv) =>
+              this.run(
+                repo,
+                ["push", "--", remote, `HEAD:${ref}`],
+                signal,
+                undefined,
+                askpassEnv,
+              ),
+            );
+            break;
+          }
+
+          if (!mutation.setUpstream) {
+            throw new Error("The current branch has no valid upstream.");
+          }
+
+          const remotes = (await this.run(repo, ["remote"], signal))
+            .split(/\r?\n/)
+            .map((r) => r.trim())
+            .filter(Boolean);
+          if (!remotes.length) {
+            throw new Error(
+              "No Git remote is configured for this repository.",
+            );
+          }
+          const targetRemote = remotes.includes("origin")
+            ? "origin"
+            : remotes[0];
+          await this.withAskpass((askpassEnv) =>
             this.run(
               repo,
               [
-                "rev-parse",
-                "--abbrev-ref",
-                "--symbolic-full-name",
-                "@{upstream}",
+                "push",
+                "--set-upstream",
+                "--",
+                targetRemote,
+                `HEAD:refs/heads/${branch}`,
               ],
               signal,
+              undefined,
+              askpassEnv,
             ),
-            this.run(
-              repo,
-              ["config", "--get", `branch.${branch}.remote`],
-              signal,
-            ),
-            this.run(
-              repo,
-              ["config", "--get", `branch.${branch}.merge`],
-              signal,
-            ),
-          ]);
-          const remote = remoteRaw.trim();
-          const ref = refRaw.trim();
-          if (!remote || !ref.startsWith("refs/heads/"))
-            throw new Error("The current branch has no valid upstream.");
-          await this.run(repo, ["push", "--", remote, `HEAD:${ref}`], signal);
+          );
           break;
         }
         case "pull":
-          await this.run(repo, ["pull", "--no-edit"], signal);
+          await this.withAskpass((askpassEnv) =>
+            this.run(repo, ["pull", "--no-edit"], signal, undefined, askpassEnv),
+          );
           break;
         case "merge": {
           if (mutation.source === mutation.target)
@@ -617,6 +716,128 @@ export class GitService {
       }
       return true;
     });
+  }
+
+  private async withAskpass<T>(
+    action: (env?: Record<string, string>) => Promise<T>,
+  ): Promise<T> {
+    if (!this.askCredential) return action();
+    const ask = this.askCredential;
+    const token = randomBytes(24).toString("hex");
+    const dir = await mkdtemp(join(tmpdir(), "gfg-askpass-"));
+    const scriptJs = join(dir, "askpass.cjs");
+    const isWin = process.platform === "win32";
+    const wrapper = join(dir, isWin ? "askpass.cmd" : "askpass.sh");
+
+    const jsBody = `"use strict";
+const http = require("node:http");
+const prompt = process.argv[2] || "";
+const port = Number(process.env.GFG_ASKPASS_PORT);
+const token = process.env.GFG_ASKPASS_TOKEN || "";
+const payload = JSON.stringify({ prompt });
+const req = http.request(
+  {
+    host: "127.0.0.1",
+    port,
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "content-length": Buffer.byteLength(payload),
+      "x-askpass-token": token,
+    },
+  },
+  (res) => {
+    let body = "";
+    res.setEncoding("utf8");
+    res.on("data", (chunk) => { body += chunk; });
+    res.on("end", () => {
+      if (res.statusCode === 200) {
+        process.stdout.write(body + "\\n");
+        process.exit(0);
+      } else {
+        process.exit(1);
+      }
+    });
+  },
+);
+req.on("error", () => process.exit(1));
+req.end(payload);
+`;
+    await writeFile(scriptJs, jsBody, { mode: 0o600 });
+    if (isWin) {
+      await writeFile(
+        wrapper,
+        `@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"%GFG_NODE_BIN%" "%GFG_ASKPASS_JS%" %*\r\n`,
+        { mode: 0o700 },
+      );
+    } else {
+      await writeFile(
+        wrapper,
+        `#!/bin/sh\nexport ELECTRON_RUN_AS_NODE=1\nexec "$GFG_NODE_BIN" "$GFG_ASKPASS_JS" "$@"\n`,
+        { mode: 0o700 },
+      );
+    }
+
+    const server = createServer((req, res) => {
+      if (req.method !== "POST" || req.headers["x-askpass-token"] !== token) {
+        res.statusCode = 403;
+        res.end();
+        return;
+      }
+      let raw = "";
+      req.setEncoding("utf8");
+      req.on("data", (chunk: string) => {
+        raw += chunk;
+      });
+      req.on("end", () => {
+        let prompt = "";
+        try {
+          prompt = String((JSON.parse(raw) as { prompt?: unknown }).prompt ?? "");
+        } catch {
+          res.statusCode = 400;
+          res.end();
+          return;
+        }
+        void ask(prompt).then(
+          (answer) => {
+            if (answer === undefined) {
+              res.statusCode = 204;
+              res.end();
+            } else {
+              res.statusCode = 200;
+              res.end(answer);
+            }
+          },
+          () => {
+            res.statusCode = 500;
+            res.end();
+          },
+        );
+      });
+    });
+
+    try {
+      const port = await new Promise<number>((resolvePort, rejectPort) => {
+        server.once("error", rejectPort);
+        server.listen(0, "127.0.0.1", () => {
+          const address = server.address();
+          if (address && typeof address !== "string") resolvePort(address.port);
+          else rejectPort(new Error("Could not start credential helper server."));
+        });
+      });
+      return await action({
+        GIT_ASKPASS: wrapper,
+        SSH_ASKPASS: wrapper,
+        SSH_ASKPASS_REQUIRE: "force",
+        GFG_NODE_BIN: process.execPath,
+        GFG_ASKPASS_JS: scriptJs,
+        GFG_ASKPASS_PORT: String(port),
+        GFG_ASKPASS_TOKEN: token,
+      });
+    } finally {
+      server.close();
+      await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    }
   }
 
   private async localBranch(

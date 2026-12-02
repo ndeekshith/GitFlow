@@ -146,3 +146,33 @@ it("stages all, unstages all, discards tracked and untracked files, and reads st
   status = await service.statusOnly(cwd, signal);
   expect(status.files).toEqual([]);
 });
+
+it("excludes internal agent checkpoint refs from snapshot and history", async () => {
+  const cwd = (repo = mkdtempSync(join(tmpdir(), "gitflow-refs-test-")));
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd, stdio: "pipe" }).toString();
+  git("init", "-b", "main");
+  git("config", "user.name", "Test Author");
+  git("config", "user.email", "test@example.invalid");
+  git("config", "commit.gpgsign", "false");
+  git("commit", "--allow-empty", "-m", "Real commit");
+
+  // Create an orphan/shadow commit under refs/agents/... matching agent session checkpoints
+  const tree = git("rev-parse", "HEAD^{tree}").trim();
+  const shadowSha = git(
+    "commit-tree",
+    tree,
+    "-m",
+    "Agent host session test - baseline checkpoint",
+  ).trim();
+  git("update-ref", "refs/agents/test-session/checkpoints/turn/0", shadowSha);
+
+  const service = new GitService(() => "git");
+  const signal = new AbortController().signal;
+  const snapshot = await service.snapshot(cwd, 50, signal);
+  expect(snapshot.commits.map((c) => c.subject)).toEqual(["Real commit"]);
+
+  // Create and checkout a new branch directly
+  await service.mutate(cwd, { action: "createBranch", name: "feature/quick" }, signal);
+  expect(git("branch", "--show-current").trim()).toBe("feature/quick");
+});

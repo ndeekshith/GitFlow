@@ -839,3 +839,36 @@ select:focus, input:focus, textarea:focus {
   color: var(--vscode-statusBar-foreground, var(--gfg-text-tertiary));
   flex-shrink: 0;
 }
+
+/* Appearing Small Toast Popup Box */
+@keyframes gfgToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.app-toast-box {
+  position: fixed;
+  top: 56px;
+  right: 16px;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 340px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--vscode-notifications-background, #252526);
+  color: var(--vscode-notifications-foreground, #cccccc);
+  border: 1px solid rgba(48, 209, 88, 0.45);
+  border-left: 3px solid #3fb950;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  font-size: 12px;
+  font-weight: 500;
+  animation: gfgToastIn 0.16s ease-out;
+}
